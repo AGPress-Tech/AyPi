@@ -20,7 +20,7 @@ h4 {
 }
 
 button {
-    width: 95%;
+    width: 100%;
     padding: 12px;
     margin: 15px 0;
     font-size: 18px;
@@ -34,7 +34,7 @@ button {
 
 button:hover {
     background-color: #8c6d34;
-    transform: scale(1.05);
+    transform: scale(1.02);
 }
 
 button:focus {
@@ -50,7 +50,9 @@ button:focus {
 }
 
 #githubIcon {
-    bottom: 5px;
+    position: fixed;
+    bottom: 9px;
+    right: 75px;
     width: 30px;
     height: 30px;
     cursor: pointer;
