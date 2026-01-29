@@ -311,7 +311,9 @@ body.theme-aypi *::-webkit-scrollbar-thumb{
   gap:8px;
 }
 .shot img{
-  width:100%;
+  max-width:100%;
+  width:auto;
+  height:auto;
   display:block;
   border-radius:14px;
   border:1px solid var(--border);
