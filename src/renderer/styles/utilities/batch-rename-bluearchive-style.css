@@ -151,6 +151,9 @@ body.bluearchive-batch-rename {
 .bluearchive-batch-rename .jstree-default .jstree-anchor { color:#31566d; }
 .bluearchive-batch-rename .jstree-default .jstree-clicked { color:#0b70b1; background:#d9f2ff; box-shadow:inset 3px 0 var(--ba-cyan); border-radius:2px; }
 .bluearchive-batch-rename .jstree-default .jstree-hovered { background:#eaf8ff; border-radius:2px; box-shadow:none; }
+.bluearchive-batch-rename .folder-tree-native__select { color:#31566d; }
+.bluearchive-batch-rename .folder-tree-native__select.is-selected { color:#0b70b1; background:#d9f2ff; box-shadow:inset 3px 0 var(--ba-cyan); }
+.bluearchive-batch-rename .folder-tree-native__select:hover { background:#eaf8ff; }
 
 .bluearchive-batch-rename .preview-section {
     min-height: 510px;
