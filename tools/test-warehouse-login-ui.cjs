@@ -1,0 +1,16 @@
+const {app,BrowserWindow}=require('electron');
+const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{pathToFileURL}=require('url');
+const root=path.resolve(__dirname,'..'),folder=path.join(root,'.tmp-warehouse-login');fs.mkdirSync(folder,{recursive:true});app.setPath('userData',path.join(folder,'profile-'+Date.now()));app.commandLine.appendSwitch('disable-gpu');
+app.whenReady().then(async()=>{let win;try{
+const page=path.join(root,'dist-ts/pages/inventario-magazzino.html');let html=fs.readFileSync(page,'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('<head>',`<head><base href="${pathToFileURL(page).href}">`);const temp=path.join(folder,'login.html');fs.writeFileSync(temp,html);
+win=new BrowserWindow({show:false,webPreferences:{nodeIntegration:false,contextIsolation:true}});
+for(const theme of ['standard','bluearchive'])for(const size of [[1520,960],[980,680]]){
+win.setContentSize(...size);await win.loadFile(temp);await win.webContents.executeJavaScript(`document.documentElement.dataset.forgeTheme='${theme}';document.body.classList.add('${theme==='standard'?'agpress-login-ui':'warehouse-bluearchive'}','warehouse-ready');const modal=document.querySelector('#warehouseLoginDialog');modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');document.querySelector('#warehouseLoginDepartment').innerHTML='<option>IT</option>';document.querySelector('#warehouseLoginEmployee').innerHTML='<option>Ayrton Pizzi</option>'`);
+for(const admin of [false,true]){
+await win.webContents.executeJavaScript(`document.querySelector('#warehouseEmployeeLoginPanel').hidden=${admin};document.querySelector('#warehouseAdminLoginPanel').hidden=${!admin};document.querySelector('#warehouseLoginEmployeeChoice').classList.toggle('is-active',${!admin});document.querySelector('#warehouseLoginAdminChoice').classList.toggle('is-active',${admin})`);
+await new Promise(resolve=>setTimeout(resolve,90));
+const ui=await win.webContents.executeJavaScript(`(()=>{const el=document.querySelector('.aypi-login-dialog'),s=getComputedStyle(el),r=el.getBoundingClientRect(),button=document.querySelector('#warehouse${admin?'Admin':'Employee'}LoginConfirm');return {accent:s.getPropertyValue('--ops-accent').trim(),width:r.width,visible:r.top>=0&&r.bottom<=innerHeight,overflow:el.scrollWidth>el.clientWidth,logo:el.querySelectorAll('.aypi-module-logo > span').length,button:getComputedStyle(button).backgroundColor,titleAfter:getComputedStyle(document.querySelector('#warehouseLoginTitle'),'::after').display}})()`);
+assert.equal(ui.accent,theme==='standard'?'#cc930e':'#168eea');assert(ui.width<=440);assert(ui.visible);assert(!ui.overflow);assert.equal(ui.logo,4);assert.equal(ui.titleAfter,'none');assert.equal(ui.button,theme==='standard'?'rgb(255, 246, 226)':'rgb(232, 248, 255)');fs.writeFileSync(path.join(folder,`${theme}-${size[0]}-${admin?'admin':'employee'}.png`),(await win.webContents.capturePage()).toPNG());
+}}
+console.log('OK: warehouse login, employee/admin, both themes and sizes; palette, wordmark, compact modal, no clipping or horizontal overflow.');
+}catch(e){console.error(e);process.exitCode=1}finally{win?.destroy();app.exit(process.exitCode||0)}});

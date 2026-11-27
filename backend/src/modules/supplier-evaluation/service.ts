@@ -119,7 +119,7 @@ function check(kind: string, id: string, revision: any) {
 export function supplierSettings(): SupplierSettings {
     schema();
     const row = stored("settings", "global");
-    return row ? JSON.parse(String(row[2])) : defaultSupplierSettings();
+    return row ? validateSupplierSettings(JSON.parse(String(row[2]))) : defaultSupplierSettings();
 }
 function meta(key: string) {
     const row = getSqliteDatabase().exec(
@@ -378,8 +378,8 @@ export async function saveSupplierProfile(input: any, actor: string) {
 }
 export function saveSupplierSettings(input: any, actor: string) {
     schema();
-    const value = validateSupplierSettings(input),
-        previous = supplierSettings();
+    const previous = supplierSettings(),
+        value = validateSupplierSettings({ ...input, criticalLevels: input?.criticalLevels === undefined ? previous.criticalLevels : input.criticalLevels });
     if (value.revision !== previous.revision)
         throw new HttpError(
             409,

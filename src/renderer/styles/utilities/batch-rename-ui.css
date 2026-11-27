@@ -1,0 +1,9 @@
+/* Existing utility layouts stay below the shared module chrome. */
+@import url("./batch-rename-style.css") layer(utility-layout);
+@import url("./batch-rename-bluearchive-style.css") layer(utility-layout);
+@import url("./bluearchive-pointer-effects.css") layer(utility-layout);
+@import url("./bluearchive-design-system.css") layer(utility-layout);
+@import url("./agpress-scripted-splash.css");
+@import url("./aypi-module-brand.css");
+@import url("./aypi-operations-ui.css");
+@import url("./aypi-utilities-ui.css");

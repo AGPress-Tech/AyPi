@@ -6,7 +6,7 @@ const walk = folder => fs.readdirSync(folder, { withFileTypes: true }).flatMap(e
 const logoSelector = '.aypi-module-logo,.aypi-logo,.planner-aypi-logo,.analysis-logo';
 app.whenReady().then(async () => {
     let window; try {
-        const files = walk(path.join(runtime, 'pages')).filter(p => p.endsWith('.html') && /class="(?:aypi-module-logo|aypi-logo|planner-aypi-logo|analysis-logo)(?:\s|")/.test(fs.readFileSync(p, 'utf8'))); assert(files.length >= 16, 'Audit incomplete');
+        const files = [...walk(path.join(runtime, 'pages')), ...walk(path.join(runtime, 'modules'))].filter(p => p.endsWith('.html') && /class="(?:aypi-module-logo|aypi-logo|planner-aypi-logo|analysis-logo)(?:\s|")/.test(fs.readFileSync(p, 'utf8'))); assert(files.length >= 21, 'Audit incomplete');
         window = new BrowserWindow({ show: false, width: 1520, height: 960, webPreferences: { nodeIntegration: false, contextIsolation: true, backgroundThrottling: false } }); let marks = 0;
         for (const file of files) {
             const original = fs.readFileSync(file, 'utf8'); assert(original.includes('aypi-module-brand.css'), path.relative(runtime, file) + ': missing shared branding'); const html = original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<head>/i, `<head><base href="${pathToFileURL(file).href}">`), temporary = path.join(folder, path.basename(file)); fs.writeFileSync(temporary, html);

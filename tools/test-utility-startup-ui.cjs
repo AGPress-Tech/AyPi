@@ -64,6 +64,25 @@ app.whenReady().then(async () => {
       }
       await current.webContents.executeJavaScript("document.querySelector('.ba-utility-splash').click()");
       assert(await current.webContents.executeJavaScript("!document.querySelector('.ba-utility-splash')"), `${name}: skip splash`);
+      for (const size of [[1520, 960], [1000, 680]]) {
+        current.setContentSize(...size);
+        await delay(80);
+        const ui = await current.webContents.executeJavaScript(`(() => {
+          const body = getComputedStyle(document.body), header = document.querySelector('.utility-header');
+          return { accent: body.getPropertyValue('--ops-accent').trim(),
+            header: header.getBoundingClientRect().height,
+            overflow: document.documentElement.scrollWidth > innerWidth,
+            logo: header.querySelectorAll('.aypi-module-logo > span').length,
+            button: getComputedStyle(document.querySelector('#btnClose')).backgroundColor };
+        })()`);
+        assert.equal(ui.accent, theme === 'bluearchive' ? '#168eea' : '#cc930e', `${name}: active palette`);
+        assert.equal(ui.header, 70, `${name}: compact shared header`);
+        assert.equal(ui.overflow, false, `${name}/${theme}/${size}: horizontal overflow`);
+        assert.equal(ui.logo, 4, `${name}: complete shared wordmark`);
+        assert.equal(ui.button, 'rgb(255, 255, 255)', `${name}: outlined controls`);
+        const folder = path.join(root, '.tmp-utility-startup', 'screenshots'); fs.mkdirSync(folder, { recursive: true });
+        fs.writeFileSync(path.join(folder, `${name}-${theme}-${size[0]}.png`), (await current.webContents.capturePage()).toPNG());
+      }
       current.destroy(); current = null;
       console.log(`OK ${name}: ${theme}, load before maximize/show, splash at both sizes, click to skip`);
     }

@@ -1,0 +1,185 @@
+/* Five desktop utilities share the palette and chrome of the analysis modules.
+   Legacy styles are imported in utility-layout, preserving their layout/splash. */
+body.aypi-utilities {
+  --ba-ink: var(--ops-ink);
+  --ba-blue: var(--ops-accent);
+  --ba-cyan: var(--ops-accent-2);
+  --ba-line: var(--ops-line);
+  --accent: var(--ops-accent);
+  --ink: var(--ops-ink);
+  --surface: #fff;
+  color: var(--ops-ink);
+  min-width: 0;
+  min-height: 0;
+  font-size: 13px;
+  overflow: auto;
+}
+body.aypi-utilities::before { display: none; }
+.aypi-utilities > .container {
+  padding: 0 16px 12px;
+  gap: 12px;
+  animation: none;
+  min-height: 100vh;
+}
+.aypi-utilities .utility-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 -16px;
+  box-sizing: border-box;
+}
+.aypi-utilities .utility-header > div { min-width: 0; }
+.aypi-utilities .utility-header h2 {
+  margin: 2px 0;
+  color: var(--ops-ink);
+  font: 800 23px/1.15 "Trebuchet MS", "Segoe UI", sans-serif;
+  letter-spacing: -.6px;
+  text-align: left;
+}
+.aypi-utilities .utility-kicker {
+  display: block;
+  margin: 0;
+  color: var(--ops-muted);
+  font: 700 10px/1.3 "Segoe UI", sans-serif;
+  letter-spacing: 1px;
+}
+.aypi-utilities :is(.utility-subtitle, .panel-code, .preview-label, .preview-scanner) { display: none; }
+.aypi-utilities :is(.section, .source-panel, .stats-panel, .results-panel, .tree-panel, .details-container, .bottom-panel) {
+  background: var(--surface);
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius);
+  box-shadow: 0 4px 15px rgba(var(--ops-accent-rgb), .04);
+  padding: 12px;
+  min-width: 0;
+}
+.aypi-utilities :is(.folder-path, .label-row .value, .header, .scan-options-panel, .search-results, .folder-tree, .transform-panel, .preset-section, .status-line) {
+  color: var(--ops-ink);
+  background: var(--ops-soft);
+  border-color: var(--ops-line);
+  border-radius: var(--ops-radius);
+  box-shadow: none;
+}
+.aypi-utilities :is(label, .inline, .label, .source-heading, .panel-title, .panel-subtitle, .transform-header, h3, h4) {
+  color: var(--ops-ink);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.aypi-utilities :is(small, .utility-footer, .preset-hint, .folder-path small, .label-row .label, #previewPlaceholder) { color: var(--ops-muted); }
+.aypi-utilities .stats-panel strong { color: var(--ops-ink); font-size: 22px; }
+.aypi-utilities .stats-panel { padding: 10px 12px; }
+.aypi-utilities .stats-panel > div + div { border-left: 1px solid var(--ops-line); padding-left: 12px; }
+.aypi-utilities :is(button, input, select, textarea) { font-family: inherit; font-size: 12px; }
+.aypi-utilities button {
+  min-height: 34px;
+  padding: 7px 12px;
+  color: var(--ops-ink);
+  background: var(--surface);
+  border: 1px solid rgba(var(--ops-accent-rgb), .5);
+  border-radius: var(--ops-radius);
+  box-shadow: 0 3px 10px rgba(var(--ops-accent-rgb), .07);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  transform: none;
+}
+.aypi-utilities button:hover:not(:disabled) {
+  color: var(--ops-ink);
+  background: var(--ops-soft);
+  border-color: var(--ops-accent);
+  box-shadow: none;
+  transform: none;
+}
+.aypi-utilities button::after { display: none; }
+.aypi-utilities button:disabled { opacity: .45; }
+.aypi-utilities :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 7px 9px;
+  color: var(--ops-ink);
+  background: var(--surface);
+  border: 1px solid var(--ops-line);
+  border-radius: 6px;
+  box-shadow: none;
+}
+.aypi-utilities :is(input, select, textarea, button):focus-visible {
+  outline: 2px solid var(--ops-accent);
+  outline-offset: 2px;
+}
+.aypi-utilities :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--ops-accent); }
+.aypi-utilities :is(.source-options, .header, .commands, .tree-header, .buttons) { flex-wrap: wrap; }
+.aypi-utilities :is(.source-options, .source-row, .folder-row) { min-width: 0; }
+.aypi-utilities .empty-state { color: var(--ops-muted); }
+.aypi-utilities :is(.empty-icon, .folder-letter) { color: var(--ops-accent); border-color: var(--ops-accent); }
+.aypi-utilities :is(.qr-preview-section, #previewBox) { background: var(--surface); border-color: var(--ops-line); box-shadow: none; }
+.aypi-utilities .qr-preview-section::before,
+.aypi-utilities .qr-preview-section::after,
+.aypi-utilities #previewPlaceholder::before { display: none; }
+.aypi-utilities #previewImage { background: white; }
+.aypi-utilities table { color: var(--ops-ink); border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.aypi-utilities :is(th, td) { border-right: 1px solid var(--ops-line); border-bottom: 1px solid var(--ops-line); padding: 7px 9px; }
+.aypi-utilities thead { position: sticky; top: 0; z-index: 5; }
+.aypi-utilities th { color: var(--ops-ink); background: var(--ops-soft); }
+.aypi-utilities tbody tr:hover { background: var(--ops-soft); }
+.aypi-utilities tr.row-selected { background: var(--ops-soft) !important; }
+.aypi-utilities ::-webkit-scrollbar-track { background: var(--ops-bg); }
+.aypi-utilities ::-webkit-scrollbar-thumb { background: var(--ops-accent); border: 2px solid var(--ops-bg); border-radius: 8px; }
+.aypi-utilities ::-webkit-scrollbar-corner { background: var(--ops-bg); }
+.aypi-utilities :is(.tree-container, .details-tab-content, .details-box, .transform-body) {
+  color: var(--ops-ink);
+  background: var(--surface);
+  border-color: var(--ops-line);
+  border-radius: 6px;
+}
+.aypi-utilities :is(.tree-view, .details-box b, .details-box strong, .folder-tree, .tree-node) { color: var(--ops-ink); }
+.aypi-utilities :is(.tree-node:hover, .tree-node.selected, .details-tab-btn.active) {
+  color: var(--ops-ink);
+  background: var(--ops-soft);
+  border-color: var(--ops-accent);
+  box-shadow: none;
+}
+.aypi-utilities .tree-children { border-color: var(--ops-line); }
+.aypi-utilities :is(.scope-row .inline, .folder-path, .label-row .value, #selectedFolder) {
+  color: var(--ops-ink);
+  background: var(--ops-soft);
+  border-color: var(--ops-line);
+}
+.aypi-utilities :is(.tree-header, .details-container h3, .source-heading) { border-color: var(--ops-line); }
+.aypi-utilities :is(.transform-block, .filters-summary, .stats-section, .top-elements-table-wrapper, .footer) {
+  color: var(--ops-ink);
+  background: var(--surface);
+  border-color: var(--ops-line);
+  border-radius: var(--ops-radius);
+}
+.aypi-utilities :is(.transform-header, .multi-checkbox-row .inline) { background: var(--ops-soft); border-color: var(--ops-line); }
+.aypi-utilities :is(.filters-summary-line, .top-elements-controls, .stats-summary) { color: var(--ops-muted); }
+.aypi-utilities .transform-block:focus-within { transform: none; box-shadow: none; border-color: var(--ops-accent); }
+.aypi-utilities :is(.folder-tree-native__toggle, .folder-tree-native__select) {
+  min-height: 24px;
+  padding: 3px 7px;
+  color: var(--ops-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: none;
+  font-weight: 400;
+}
+.aypi-utilities .folder-tree-native__select.is-selected { color: var(--ops-ink); background: var(--ops-soft); box-shadow: inset 3px 0 var(--ops-accent); }
+.aypi-utilities th { font: 700 12px/1.3 "Segoe UI", sans-serif; letter-spacing: 0; text-transform: none; }
+.aypi-utilities :is(.scan-options-panel, .tree-container, .folder-tree, .transform-body) { padding: 8px; }
+@media (max-width: 1100px) {
+  .aypi-utilities .top-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .aypi-utilities .section-row { flex-wrap: wrap; }
+  .aypi-utilities .tree-header { align-items: stretch; }
+}
+@media (max-width: 780px) {
+  .aypi-utilities > .container { height: auto; }
+  .aypi-utilities .top-layout { grid-template-columns: minmax(0, 1fr); }
+  .aypi-utilities .main-area { flex-direction: column; }
+  .aypi-utilities :is(.tree-panel, .details-container) { min-height: 300px; }
+  .aypi-utilities .source-options { gap: 8px; }
+  .aypi-utilities .source-options label { width: 100%; }
+}

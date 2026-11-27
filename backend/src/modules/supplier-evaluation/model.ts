@@ -22,7 +22,13 @@ export type SupplierSettings = {
     levels: Rating[];
     options: Record<Dimension, Rating[]>;
     rules: CriticalRule[];
+    criticalLevels?: string[];
 };
+export function supplierCriticalLevels(settings: Pick<SupplierSettings, "levels" | "criticalLevels">): string[] {
+    return settings.criticalLevels ?? settings.levels
+        .filter((level) => ["alta", "alto", "dwd"].includes(level.name.trim().toLocaleLowerCase("it")))
+        .map((level) => level.id);
+}
 export function defaultSupplierSettings(): SupplierSettings {
     const labels = {
         punctuality: ["Puntuale", "Leggero Ritardo", "Ritardo"],
@@ -31,6 +37,7 @@ export function defaultSupplierSettings(): SupplierSettings {
     };
     return {
         revision: 1,
+        criticalLevels: ["level:1", "level:4"],
         levels: ["Alta", "Media", "Bassa", "DWD"].map((name, i) => ({
             id: "level:" + (i + 1),
             name,
@@ -162,7 +169,12 @@ export function validateSupplierSettings(input: any): SupplierSettings {
             active: r.active !== false,
         };
     });
-    return { revision: input.revision, levels, options, rules };
+    const criticalLevels = supplierCriticalLevels({ levels, criticalLevels: input.criticalLevels });
+    if (!Array.isArray(criticalLevels) || criticalLevels.length > 100 ||
+        criticalLevels.some((id) => typeof id !== "string" || !levels.some((level) => level.id === id)) ||
+        new Set(criticalLevels).size !== criticalLevels.length)
+        throw Error("Categorie per l'analisi dei critici non valide.");
+    return { revision: input.revision, levels, options, rules, criticalLevels };
 }
 export function validateEvaluation(input: any, settings: SupplierSettings) {
     if (!object(input)) throw Error("Valutazione non valida.");
@@ -225,6 +237,7 @@ export function supplierSummary(
     settings: SupplierSettings,
 ) {
     const grouped = new Map<string, any[]>();
+    const criticalLevels = new Set(supplierCriticalLevels(settings));
     for (const r of records)
         grouped.set(r.supplierId, [...(grouped.get(r.supplierId) || []), r]);
     return suppliers.map((s) => {
@@ -244,7 +257,8 @@ export function supplierSummary(
             evaluations: rows.length,
             adverse,
             adverseRate: rows.length ? (adverse / rows.length) * 100 : null,
-            critical: triggered.length > 0,
+            critical: triggered.length > 0 &&
+                (s.criticalities || [s.criticality]).some((id: string) => criticalLevels.has(id)),
             causes: triggered.map((c) => c.name).join(" · "),
             causeDetails: causes,
             lastDate:
