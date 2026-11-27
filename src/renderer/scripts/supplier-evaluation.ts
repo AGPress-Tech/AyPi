@@ -28,6 +28,7 @@ import { emptyWorkspace } from "../../main/modules/analysis-ui-model";
 import {
     dimensions,
     supplierSummary,
+    supplierCriticalLevels,
     SupplierSettings,
 } from "../../../backend/src/modules/supplier-evaluation/model";
 Chart.register(analysisSelectionHighlight, analysisHtmlLegend);
@@ -1392,6 +1393,7 @@ function readSettings(): SupplierSettings {
             dimensions.map((d) => [d, ratings(d)]),
         ) as any,
         rules,
+        criticalLevels: [...$("catalogSettings").querySelectorAll<HTMLInputElement>("[data-critical-level]:checked")].map((input) => input.dataset.criticalLevel!),
     };
 }
 function settingsDirty() {
@@ -1400,6 +1402,7 @@ function settingsDirty() {
         levels: settings.levels,
         options: settings.options,
         rules: settings.rules,
+        criticalLevels: supplierCriticalLevels(settings),
     };
     return JSON.stringify(readSettings()) !== JSON.stringify(original);
 }
@@ -1414,7 +1417,7 @@ function renderSettings() {
         ]
             .map(
                 (group) =>
-                    `<article class="panel" data-catalog="${group.id}"><h3>${group.title}</h3><table><thead><tr><th>Nome</th><th>Ordine</th><th>Attivo</th></tr></thead><tbody>${(group.id === "levels" ? data.levels : data.options[group.id]).map((v) => `<tr data-option-id="${esc(v.id)}"><td><input data-name type="text" value="${esc(v.name)}" maxlength="100" aria-label="Nome voce"></td><td><input data-rank type="number" min="1" max="1000" value="${v.rank}" aria-label="Ordine"></td><td><input data-active type="checkbox" ${v.active ? "checked" : ""} aria-label="Voce attiva"></td></tr>`).join("")}</tbody></table><button data-add-catalog="${group.id}">+ Voce</button></article>`,
+                    `<article class="panel" data-catalog="${group.id}"><h3>${group.title}</h3><table><thead><tr><th>Nome</th><th>Ordine</th><th>Attivo</th>${group.id === "levels" ? "<th>Analisi critici</th>" : ""}</tr></thead><tbody>${(group.id === "levels" ? data.levels : data.options[group.id]).map((v) => `<tr data-option-id="${esc(v.id)}"><td><input data-name type="text" value="${esc(v.name)}" maxlength="100" aria-label="Nome voce"></td><td><input data-rank type="number" min="1" max="1000" value="${v.rank}" aria-label="Ordine"></td><td><input data-active type="checkbox" ${v.active ? "checked" : ""} aria-label="Voce attiva"></td>${group.id === "levels" ? `<td><input data-critical-level="${esc(v.id)}" type="checkbox" ${supplierCriticalLevels(data).includes(v.id) ? "checked" : ""} aria-label="Includi ${esc(v.name)} nell?analisi dei critici"></td>` : ""}</tr>`).join("")}</tbody></table><button data-add-catalog="${group.id}">+ Voce</button></article>`,
             )
             .join("") +
         "</div>";

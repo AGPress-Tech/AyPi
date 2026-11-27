@@ -1,5 +1,13 @@
 # Standard UI dei moduli di analisi AyPi
 
+## Strumenti desktop nei due temi (27 novembre 2026)
+
+Elenca File, Batch Rinomina, Generatore QR/Barcode, Confronta Cartelle e Gerarchia seguono il tema richiesto dalla home: AGPress ambra (`standard`) oppure Blue Archive azzurro. Condividono palette, intestazione compatta da 70px, controlli con bordo accentato e wordmark completo tramite `aypi-operations-ui.css`, `aypi-module-brand.css` e `aypi-utilities-ui.css`. Gli stili precedenti restano nel layer `utility-layout` per conservare layout, funzionalità e splash; il tema operativo viene inizializzato nel bootstrap prima del rendering. Calendario e Gestione Acquisti sono esclusi da questa modifica. Verifica Electron: `tools/test-utility-startup-ui.cjs`, entrambi i temi a 1520×960 e 1000×680, palette, intestazione, marchio, controlli e assenza di overflow orizzontale; audit marchi esteso anche alle pagine sotto `modules`.
+
+## Categorie monitorate nei fornitori critici (27 novembre 2026)
+
+In Valutazione fornitori → Livelli e tipologie, ogni livello espone la checkbox Analisi critici. Configurazione condivisa salvata con revisione e audit; inizialmente Alta/Alto e DWD, anche per configurazioni precedenti prive della nuova scelta. I livelli scelti delimitano i fornitori monitorati: occorre comunque raggiungere una soglia di segnalazione. Livelli esclusi e fornitori da classificare non entrano nel conteggio critici o nella relativa tabella; restano consultabili nelle altre viste. Selezione vuota ammessa. Per identità aggregate è sufficiente un livello incluso tra quelli assegnati ai membri. Conservare categorie ed esiti storici, filtri ed export, salvataggi concorrenti e protezione delle modifiche non salvate. Verificare persistenza, ricaricamento, tabella e KPI nei due temi e dimensioni; aggiornare frontend e backend insieme.
+
 ## Rimozione delle informazioni sui dati (27 novembre 2026)
 
 Estensione agli altri moduli: rimosse anche le schede Origine e indicatori di Analisi cliente e Origine e verifiche di Torneria e Controllo di gestione, oltre ai pannelli equivalenti dei prototipi archiviati. Le verifiche della sorgente restano nei dati e negli export, senza schede dedicate nell'interfaccia.

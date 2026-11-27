@@ -327,6 +327,7 @@ export function registerSupplierEvaluationIpc(
                     path.join(app.getPath("temp"), "aypi-supplier-access-"),
                 ),
                 copy = path.join(folder, "source.accdb"),
+                temporaryScript = path.join(folder, "supplier-evaluation-access.ps1"),
                 output = path.join(folder, "source.json");
             try {
                 const file = getAddressEntry("moduli.openFornitori")?.path;
@@ -341,6 +342,19 @@ export function registerSupplierEvaluationIpc(
                     throw Error(
                         "Access modificato durante la copia. Riprovare.",
                     );
+                // PowerShell cannot read Electron's virtual app.asar filesystem.
+                await fs.promises.writeFile(
+                    temporaryScript,
+                    await fs.promises.readFile(
+                        path.join(
+                            __dirname,
+                            "..",
+                            "..",
+                            "scripts",
+                            "supplier-evaluation-access.ps1",
+                        ),
+                    ),
+                );
                 await execute(
                     "powershell.exe",
                     [
@@ -349,13 +363,7 @@ export function registerSupplierEvaluationIpc(
                         "-ExecutionPolicy",
                         "Bypass",
                         "-File",
-                        path.join(
-                            __dirname,
-                            "..",
-                            "..",
-                            "scripts",
-                            "supplier-evaluation-access.ps1",
-                        ),
+                        temporaryScript,
                         "-Source",
                         copy,
                         "-Output",
@@ -381,6 +389,7 @@ export function registerSupplierEvaluationIpc(
                 importing = false;
                 for (const file of [
                     copy,
+                    temporaryScript,
                     output,
                     path.join(folder, "source.laccdb"),
                 ])

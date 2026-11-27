@@ -9,7 +9,7 @@ export const PRODUZIONE_FILES = [
 ];
 
 export const MODULI_FILES = [
-    "\\\\Dl360\\pubbliche\\TECH\\In Edit\\AyPi Valutazione Fornitori\\AyPi - Valutazione Fornitori.accdb",
+    "\\\\Dl360\\pubbliche\\TECH\\Modulistica\\Vecchi Moduli in Disuso\\AyPi Valutazione Fornitori\\AyPi - Valutazione Fornitori.accdb",
     "\\\\Dl360\\pubbliche\\MAGAZZINO\\DDT FORNITORI\\Controllo DDT fornitori.accdb",
     "\\\\Dl360\\pubbliche\\QUALITA'\\MANUTENZIONI MACCHINE\\AyPi - Manutenzione Macchine.accdb",
     "\\\\Dl360\\pubbliche\\QUALITA'\\CERTIFICAZIONE ISO 9001-2015\\STRUMENTI E TARATURE\\AyPi - Strumenti e Tarature.accdb",

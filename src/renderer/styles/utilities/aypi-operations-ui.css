@@ -1,5 +1,5 @@
 /* Chrome condiviso FORGE / Forno / MES: font e controlli coerenti con Calendar/Purchasing. */
-body.aypi-operations {
+:is(body.aypi-operations, .aypi-login-embedded) {
   --ops-accent: #168eea;
   --ops-accent-2: #31c8f3;
   --ops-accent-rgb: 35, 166, 226;
@@ -19,7 +19,7 @@ body.aypi-operations {
     var(--ops-bg);
 }
 
-:is(:root[data-forge-theme="standard"], :root[data-theme="classic"]) body.aypi-operations {
+:is(:root[data-forge-theme="standard"], :root[data-theme="classic"]) :is(body.aypi-operations, .aypi-login-embedded) {
   --ops-accent: #cc930e;
   --ops-accent-2: #e5b33e;
   --ops-accent-rgb: 204, 147, 14;

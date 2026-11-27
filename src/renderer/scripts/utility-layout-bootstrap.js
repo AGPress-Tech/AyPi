@@ -66,9 +66,10 @@
 
   if (fixedBlueLayouts[page]) {
     bodyClasses.add(fixedBlueLayouts[page]);
+    html.dataset.forgeTheme = isBlueArchive ? "bluearchive" : "standard";
   }
   const fixedBlue =
-    Boolean(fixedBlueLayouts[page]) || page === "production-planner.html";
+    page === "production-planner.html";
   html.style.backgroundColor =
     isBlueArchive || fixedBlue ? "#edf9ff" : "#f7f4ed";
 
@@ -127,6 +128,7 @@
     bodyClasses.add("bluearchive-timers");
   }
   if (page === "inventario-magazzino.html") {
+    html.dataset.forgeTheme = isBlueArchive ? "bluearchive" : "standard";
     bodyClasses.add(
       isBlueArchive ? "warehouse-bluearchive" : "agpress-login-ui",
     );
