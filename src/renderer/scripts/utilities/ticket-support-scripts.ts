@@ -91,14 +91,18 @@ const SPLASH_MODE = createScriptedSplashMode([
     "bluearchive-purchasing",
     "bluearchive-ticket-support",
 ]);
-// Ticket Support intentionally uses one shared, light-blue visual language in
-// both application modes. Keep the mode flag only for mode-specific behaviour
-// (pointer effects and child-window payloads), never for the module skin.
+// Historical Blue Archive classes provide the shared layout; AGPress adds its
+// scoped amber palette without changing controls, sessions or child windows.
 document.body.classList.add(
     "fp-bluearchive",
     "bluearchive-purchasing",
     "bluearchive-ticket-support",
 );
+document.body.classList.toggle("agpress-ticket-support", !IS_BLUE_ARCHIVE_TICKET_SUPPORT);
+if (!IS_BLUE_ARCHIVE_TICKET_SUPPORT) {
+    const feedKicker = document.querySelector(".ts-feed-kicker");
+    if (feedKicker) feedKicker.textContent = "AYPI // SUPPORT DESK";
+}
 document.body.classList.toggle(
     "agpress-login-ui",
     !IS_BLUE_ARCHIVE_TICKET_SUPPORT,
@@ -302,8 +306,7 @@ function renderStatusBadge(status) {
 }
 
 function setTheme() {
-    // Il modulo ha una sola identità visiva condivisa: neutralizza anche
-    // eventuali preferenze salvate dalle versioni precedenti.
+    // The application theme owns the palette, including for old saved profiles.
     document.body.classList.remove("fp-dark", "fp-aypi");
 }
 
@@ -795,6 +798,7 @@ function renderEditableList({
         labelWrap.style.gap = "8px";
         const dragHandle = document.createElement("span");
         dragHandle.className = "pm-drag-handle material-icons";
+        dragHandle.setAttribute("aria-hidden", "true");
         dragHandle.title = "Trascina per riordinare";
         dragHandle.textContent = "drag_indicator";
         if (isEditing) {

@@ -124,6 +124,7 @@ function transformCss(source) {
   return output;
 }
 
+if (require.main === module) {
 // Inline shared cards before recoloring so the standard home retains its palette.
 const sharedCards = fs.readFileSync(path.join(path.dirname(sourcePath), "utilities", "aypi-module-cards.css"), "utf8");
 const sourceCss = fs.readFileSync(sourcePath, "utf8").replace(
@@ -225,5 +226,6 @@ css += `
 `;
 css = `/* Generated from bluearchive-preview.css. Do not edit directly. */\n${css}`;
 fs.writeFileSync(destinationPath, css, "utf8");
+}
 
 module.exports = { transformCss };

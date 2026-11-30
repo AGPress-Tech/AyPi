@@ -1,221 +1,150 @@
-html,
-body {
-  height: 100%;
+/* Shared operational palette, compact header and full-height editing workspace. */
+html, body { height: 100%; }
+body.aypi-operations.assignees-manager {
+  --accent: var(--ops-accent);
+  --ink: var(--ops-ink);
+  --surface: #fff;
+  --fp-text: var(--ops-ink);
+  --fp-muted: var(--ops-muted);
+  --fp-border: var(--ops-line);
+  margin: 0;
+  min-width: 0;
+  color: var(--ops-ink);
   overflow: hidden;
 }
-
-.am-page {
+.assignees-manager .am-page {
   height: 100vh;
-  background: #f5f7fb;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: transparent;
   overflow: hidden;
 }
-
-.am-header {
+.assignees-manager .am-header {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
-  padding: 14px 18px;
-  border-bottom: 1px solid #dfe4ec;
-  background: #ffffff;
-}
-
-.am-header h1 {
-  margin: 0;
-  font-size: 22px;
-  color: #1a73e8;
-}
-
-.am-header p {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: #5f6368;
-}
-
-.am-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.am-main {
-  padding: 0 18px 14px;
-  display: grid;
-  place-items: start center;
-  min-width: 0;
-  height: calc(100vh - 88px);
   box-sizing: border-box;
+}
+.assignees-manager .am-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.assignees-manager .am-header h1 { margin: 2px 0; color: var(--ops-ink); font: 800 23px/1.15 "Trebuchet MS", "Segoe UI", sans-serif; letter-spacing: -.6px; }
+.assignees-manager .am-header p { margin: 2px 0 0; color: var(--ops-muted); font-size: 12px; }
+.assignees-manager .am-actions { display: flex; flex-wrap: nowrap; gap: 8px; }
+body.assignees-manager .am-main {
+  min-height: 0;
+  min-width: 0;
+  padding: 16px;
   overflow: hidden;
 }
-
-.am-card {
-  width: min(1320px, calc(100vw - 36px));
-  min-width: 0;
-  height: min(820px, calc(100vh - 126px));
+body.assignees-manager .am-card {
   display: grid;
-  grid-template-columns: minmax(280px, 0.82fr) minmax(500px, 1.18fr);
-  gap: 26px;
-  align-items: stretch;
-  overflow: hidden;
-  background: transparent;
-  border: none;
-  padding: 0;
-}
-
-.am-card .fp-assignees-section,
-.am-card .fp-assignees-form,
-.am-card .fp-assignees-row,
-.am-card .fp-assignees-row__actions {
+  grid-template-columns: minmax(270px, .7fr) minmax(0, 1.3fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
   min-width: 0;
+  padding: 0;
+  gap: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
 }
-
-.am-card .fp-assignees-section {
+body.assignees-manager .am-card::before,
+body.assignees-manager .am-card::after { display: none; }
+body.assignees-manager .fp-assignees-section {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  min-height: 0;
-  border: 1px solid #c9daf5;
-  border-radius: 14px;
-  background: #ffffff;
-  padding: 12px;
-  box-shadow: 0 1px 0 rgba(26, 115, 232, 0.06);
-}
-
-.am-card>.fp-assignees-section:first-child {
-  border-right: 1px solid #c9daf5;
-  padding-right: 12px;
-}
-
-.am-card>.fp-assignees-section:last-child {
-  padding-left: 12px;
-}
-
-.am-card .fp-assignees-grid {
-  overflow-y: auto;
-  overflow-x: hidden;
-  max-height: none;
-  height: 100%;
-  min-height: 0;
-}
-
-.am-card #fp-employees-list .fp-assignees-row--employee {
-  grid-template-columns: minmax(260px, 1fr) auto;
-}
-
-.am-card #fp-employees-list .fp-assignees-row--employee-edit {
-  grid-template-columns:
-    minmax(160px, 0.9fr) minmax(230px, 1.3fr) minmax(210px, 1.1fr) auto;
-}
-
-.am-card .fp-assignees-form--employee {
-  grid-template-columns:
-    minmax(170px, 0.9fr) minmax(220px, 1.2fr) minmax(200px, 1fr) 44px;
-}
-
-.am-card .fp-assignees-form--employee .fp-btn {
-  justify-self: end;
-}
-
-.am-card .fp-assignees-employee-info {
-  display: grid;
-  gap: 3px;
   min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius);
+  background: #fff;
+  box-shadow: 0 4px 15px rgba(var(--ops-accent-rgb), .05);
 }
-
-.am-card .fp-assignees-employee-name {
-  overflow-wrap: anywhere;
+body.assignees-manager .fp-assignees-subtitle { margin: 0 0 10px; padding: 0 0 9px; border-bottom: 1px solid var(--ops-line); color: var(--ops-ink); font: 700 15px/1.3 "Segoe UI", sans-serif; letter-spacing: 0; }
+body.assignees-manager .fp-assignees-grid {
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--ops-line);
+  border-radius: 6px;
+  background: #fff;
+  scrollbar-gutter: stable;
 }
-
-.am-card .fp-assignees-employee-dept {
-  font-size: 12px;
-  color: #5f6368;
+body.assignees-manager .fp-assignees-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 40px;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--ops-line);
+  color: var(--ops-ink);
+  background: #fff;
+  font-size: 13px;
 }
-
-@media (max-width: 1200px) {
-  .am-main {
-    padding: 12px;
-  }
-
-  .am-card {
-    width: calc(100vw - 24px);
-    height: min(760px, calc(100vh - 116px));
-    gap: 18px;
-  }
-
-  .am-card .fp-assignees-form--employee {
-    grid-template-columns:
-      minmax(150px, 0.9fr) minmax(190px, 1.1fr) minmax(170px, 1fr) 44px;
-  }
+body.assignees-manager .fp-assignees-row:hover { background: var(--ops-soft); }
+body.assignees-manager .fp-assignees-row > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+body.assignees-manager .fp-assignees-row__actions { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; justify-content: flex-end; white-space: nowrap; }
+body.assignees-manager :is(.fp-btn, .fp-assignees-link) {
+  min-height: 34px;
+  padding: 7px 12px;
+  color: var(--ops-ink);
+  border: 1px solid var(--ops-line);
+  border-radius: var(--ops-radius);
+  background: #fff;
+  box-shadow: none;
+  font: 400 12px/1.3 "Segoe UI", sans-serif;
+  text-shadow: none;
+  transform: none;
 }
-
-@media (max-width: 1360px) {
-  .am-card .fp-assignees-form--employee {
-    grid-template-columns: minmax(140px, 1fr) minmax(180px, 1fr) 44px;
-  }
-
-  .am-card .fp-assignees-form--employee #fp-employee-email {
-    grid-column: 1 / -2;
-  }
+body.assignees-manager :is(.fp-btn, .fp-assignees-link):hover { color: var(--ops-ink); border-color: var(--ops-accent); background: var(--ops-soft); box-shadow: none; transform: none; }
+body.assignees-manager .fp-assignees-link { min-height: 30px; padding: 5px 8px; }
+body.assignees-manager .fp-assignees-link--danger { color: #b13c50; border-color: #ead3d8; }
+body.assignees-manager .fp-btn::before,
+body.assignees-manager .fp-btn::after { display: none; }
+body.assignees-manager :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 9px;
+  color: var(--ops-ink);
+  border: 1px solid var(--ops-line);
+  border-radius: 6px;
+  background: #fff;
+  font: 400 13px/1.3 "Segoe UI", sans-serif;
 }
-
-@media (max-width: 980px) {
-
-  html,
-  body {
-    overflow-y: auto;
-    overflow-x: hidden;
-  }
-
-  .am-page {
-    height: auto;
-    min-height: 100vh;
-    overflow: visible;
-  }
-
-  .am-main {
-    height: auto;
-    min-height: calc(100vh - 82px);
-    overflow-y: auto;
-    overflow-x: hidden;
-  }
-
-  .am-card {
-    height: auto;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .am-card>.fp-assignees-section:first-child {
-    border-right: none;
-    border-bottom: 1px solid #dfe4ec;
-    padding-right: 0;
-    padding-bottom: 10px;
-  }
-
-  .am-card>.fp-assignees-section:last-child {
-    padding-left: 0;
-    padding-top: 6px;
-  }
-
-  .am-card #fp-employees-list .fp-assignees-row--employee {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .am-card #fp-employees-list .fp-assignees-row__actions {
-    justify-content: flex-end;
-    align-self: start;
-    white-space: nowrap;
-  }
-
-  .am-card #fp-employees-list .fp-assignees-row--employee-edit {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .am-card .fp-assignees-form--employee {
-    grid-template-columns: minmax(130px, 1fr) minmax(170px, 1fr) 44px;
-  }
-
-  .am-card .fp-assignees-form--employee #fp-employee-email {
-    grid-column: 1 / -2;
-  }
+body.assignees-manager :is(input, select, button):focus-visible { outline: 2px solid var(--ops-accent); outline-offset: 2px; box-shadow: none; }
+body.assignees-manager .fp-assignees-form { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 8px; align-items: end; margin-top: 10px; padding: 4px; }
+body.assignees-manager .am-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: var(--ops-muted); font-size: 12px; }
+body.assignees-manager .fp-assignees-form--employee { grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 36px; }
+body.assignees-manager .fp-assignees-form > .fp-btn { min-width: 36px; width: 36px; height: 36px; min-height: 36px; padding: 0; border-color: var(--ops-accent); color: var(--ops-accent); font-size: 18px; border-radius: 6px; }
+body.assignees-manager #fp-employees-list .fp-assignees-row--employee { grid-template-columns: minmax(0, 1fr) auto; }
+body.assignees-manager #fp-employees-list .fp-assignees-row--employee-edit { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr); align-items: start; }
+body.assignees-manager #fp-employees-list .fp-assignees-row--employee-edit .fp-assignees-row__actions { grid-column: 1 / -1; }
+body.assignees-manager .fp-assignees-employee-info { display: grid; gap: 3px; min-width: 0; }
+body.assignees-manager .fp-assignees-employee-name { overflow-wrap: anywhere; }
+body.assignees-manager .fp-assignees-employee-dept { color: var(--ops-muted); font-size: 12px; }
+body.assignees-manager #am-message { grid-column: 1 / -1; margin: 8px 0 0; color: var(--ops-muted); }
+body.assignees-manager #am-message.fp-message--error { color: #b13c50; }
+body.assignees-manager ::-webkit-scrollbar-thumb { background: var(--ops-accent); border-radius: 8px; }
+body.assignees-manager ::-webkit-scrollbar-track { background: var(--ops-soft); }
+@media(max-width: 1250px) {
+  body.assignees-manager .fp-assignees-form--employee { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; }
+  body.assignees-manager .fp-assignees-form--employee .am-field:has(#fp-employee-email) { grid-column: 1 / 3; }
+}
+@media(max-width: 820px) {
+  body.assignees-manager .am-main { overflow: auto; padding: 12px; }
+  body.assignees-manager .am-card { height: auto; overflow: visible; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, 420px) auto; gap: 12px; }
 }

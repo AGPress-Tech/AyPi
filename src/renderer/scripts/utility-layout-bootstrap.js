@@ -77,6 +77,7 @@
     bodyClasses.add("fp-bluearchive");
     bodyClasses.add("bluearchive-purchasing");
     bodyClasses.add("bluearchive-ticket-support");
+    if (!isBlueArchive) bodyClasses.add("agpress-ticket-support");
     if (!isBlueArchive) bodyClasses.add("agpress-login-ui");
     if (
       page === "ticket-support.html" &&

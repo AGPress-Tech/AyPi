@@ -1,0 +1,43 @@
+/* AGPress identity over the shared Ticket Support layout and generated palette. */
+@scope (body.agpress-ticket-support) {
+  :scope.agpress-ticket-support.bluearchive-ticket-support {
+    --pm-bg: #f7f4ed;
+    --pm-surface: #fff;
+    --pm-ink: #332f2b;
+    --pm-muted: #827760;
+    --pm-accent: #cc930e;
+    --pm-accent-2: #e5b33e;
+    --pm-border: #e8dfce;
+    --ba-ui-control-border: rgba(204,147,14,.5);
+    --ba-ui-control-bg: #fff;
+    --ba-ui-control-bg-hover: #fff6e2;
+    --ba-ui-control-ink: #332f2b;
+    --ba-ui-control-ink-hover: #765006;
+    --ba-ui-primary-start: #cc930e;
+    --ba-ui-primary-end: #e5b33e;
+    background: radial-gradient(ellipse at 90% 0, rgba(204,147,14,.09), transparent 45%), #f7f4ed;
+    font-family: "Segoe UI", "Yu Gothic UI", sans-serif;
+  }
+  :scope.agpress-ticket-support.bluearchive-ticket-support::before { display: none; }
+  :scope.agpress-ticket-support.bluearchive-ticket-support .pm-header {
+    background: linear-gradient(110deg,#fff,#fff6e2);
+    border-bottom: 2px solid rgba(204,147,14,.55);
+    min-height: 70px;
+    padding: 9px 20px;
+    box-shadow: 0 7px 22px rgba(204,147,14,.1);
+  }
+  :scope.agpress-ticket-support.bluearchive-ticket-support .pm-header::before { background: linear-gradient(#cc930e,#e5b33e); box-shadow: none; width: 5px; top: 0; bottom: 0; }
+  :scope.agpress-ticket-support.bluearchive-ticket-support .pm-header::after { content: none; }
+  :scope.agpress-ticket-support.bluearchive-ticket-support .pm-header__title h1 { color: #332f2b; font-size: 23px; margin: 2px 0; }
+  :scope.agpress-ticket-support.bluearchive-ticket-support .pm-header__title h1::after { content: " // AGPRESS"; color: #827760; }
+  :scope.agpress-ticket-support.bluearchive-ticket-support .pm-header__subtitle { color: #827760; font-size: 12px; }
+  :scope.agpress-ticket-support.bluearchive-ticket-support .pm-card, :scope.agpress-ticket-support.bluearchive-ticket-support .pm-list { box-shadow: 0 4px 15px rgba(204,147,14,.06); }
+  :scope.agpress-ticket-support.bluearchive-ticket-support .pm-table__cell { border-right: 1px solid #e8dfce; }
+  :scope.agpress-ticket-support.bluearchive-ticket-support .pm-table__row--header { position: sticky; top: 0; z-index: 5; }
+  :scope.agpress-ticket-support .ts-history-open { color: #8b6208; }
+  :scope.agpress-ticket-support .ts-ticket-card--status-new { border-left-color: #4a8fc0; }
+  :scope.agpress-ticket-support .ts-ticket-card--status-active { border-left-color: #2ca99b; }
+  :scope.agpress-ticket-support .ts-ticket-card--status-waiting { border-left-color: #d7a12c; }
+  :scope.agpress-ticket-support .ts-ticket-card--status-resolved { border-left-color: #4bab6c; }
+  :scope.agpress-ticket-support .ts-ticket-card--status-closed { border-left-color: #758294; }
+}

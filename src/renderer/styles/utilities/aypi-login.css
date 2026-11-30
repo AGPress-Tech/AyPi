@@ -7,10 +7,11 @@
   border-top: 4px solid var(--ops-accent-2);
   border-radius: var(--ops-radius, 6px 16px 6px 16px);
   color: var(--ops-ink);
-  background:
+  --aypi-login-background:
     linear-gradient(rgba(var(--ops-accent-rgb), .035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(var(--ops-accent-rgb), .035) 1px, transparent 1px),
     linear-gradient(145deg, #fff 0 82%, var(--ops-soft) 82%);
+  background: var(--aypi-login-background);
   background-size: 26px 26px, 26px 26px, auto;
   box-shadow: 8px 10px 0 rgba(var(--ops-accent-rgb), .09), 0 24px 58px rgba(var(--ops-ink-rgb), .26);
 }
