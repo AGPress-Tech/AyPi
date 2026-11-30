@@ -58,6 +58,12 @@ if (result.status !== 0) {
   process.exit(result.status ?? 1);
 }
 
+// Reuse the shared palette conversion without duplicating Ticket Support layouts.
+result = spawnSync("node", [path.join(__dirname, "generate-ticket-support-agpress.cjs")], {
+  stdio: "inherit", shell: true, cwd: rootDir,
+});
+if (result.status !== 0) process.exit(result.status ?? 1);
+
 // Copy non-JS/TS runtime assets
 copyDir(path.join(rootDir, "assets"), path.join(distDir, "assets"));
 copyDir(

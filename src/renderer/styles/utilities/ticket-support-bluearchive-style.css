@@ -2,6 +2,23 @@
   display: none;
 }
 
+/* Keep the existing settings layout; only normalize text and icon colors. */
+body.bluearchive-ticket-support #ts-settings-modal .fp-export-section .fp-btn,
+body.bluearchive-ticket-support #ts-settings-modal .fp-btn__label {
+  font-weight: 400;
+  text-shadow: none;
+}
+
+body.bluearchive-ticket-support #ts-settings-modal .fp-btn__icon {
+  color: var(--pm-accent);
+  background: color-mix(in srgb, var(--pm-accent) 10%, #fff);
+}
+
+body.bluearchive-ticket-support #ts-settings-modal .fp-btn__icon .fp-icon-mi {
+  color: var(--pm-accent);
+  text-shadow: none;
+}
+
 html.ticket-splash-boot .pm-page,
 html.ticket-splash-boot .pm-modal {
   visibility: hidden !important;
@@ -62,7 +79,7 @@ body.bluearchive-ticket-support .pm-list>.pm-card {
 
 body.bluearchive-ticket-support #ts-form-section>.pm-card {
   position: relative;
-  padding: 58px 18px 18px;
+  padding: 34px 18px 18px;
   background:
     linear-gradient(rgba(38, 169, 226, 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(38, 169, 226, 0.035) 1px, transparent 1px),
@@ -265,6 +282,8 @@ body.bluearchive-ticket-support.ts-view-admin .pm-cart-toolbar .pm-field {
 }
 
 body.bluearchive-ticket-support .ts-operator-list {
+  grid-auto-rows: max-content;
+  align-content: start;
   flex: 1 1 auto;
   min-height: 0;
   gap: 10px;

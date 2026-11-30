@@ -19,7 +19,7 @@
     var(--ops-bg);
 }
 
-:is(:root[data-forge-theme="standard"], :root[data-theme="classic"]) :is(body.aypi-operations, .aypi-login-embedded) {
+:is(:root[data-forge-theme="standard"], :root[data-theme="classic"], :root[data-module-theme="standard"]) :is(body.aypi-operations, .aypi-login-embedded) {
   --ops-accent: #cc930e;
   --ops-accent-2: #e5b33e;
   --ops-accent-rgb: 204, 147, 14;

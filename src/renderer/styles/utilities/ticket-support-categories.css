@@ -1,0 +1,74 @@
+/* Scoped category editor, shared by the operator and admin Ticket Support pages. */
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] {
+  padding: 24px;
+}
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-modal__card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 16px;
+  box-sizing: border-box;
+  width: min(1000px, calc(100vw - 48px));
+  height: min(560px, calc(100vh - 48px));
+  max-height: calc(100vh - 48px);
+  min-height: 0;
+  padding: 18px;
+  overflow: hidden;
+  border: 1px solid var(--pm-border);
+  border-top: 3px solid var(--pm-accent);
+  border-radius: 6px 14px 6px 14px;
+  color: var(--pm-ink);
+  background: linear-gradient(145deg, #fff 60%, color-mix(in srgb, var(--pm-accent) 4%, #fff));
+  box-shadow: 0 22px 64px rgba(0,0,0,.22), inset 0 1px 0 #fff;
+}
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--pm-border);
+}
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] h3 { margin: 0; color: var(--pm-ink); font: 700 19px/1.3 "Segoe UI", sans-serif; text-shadow: none; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-dual-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; min-height: 0; min-width: 0; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-dual-section {
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  gap: 10px;
+  min-height: 0;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--pm-border);
+  border-radius: 6px 12px 6px 12px;
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--pm-accent) 4%, #fff));
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--pm-accent) 45%, #fff), 0 4px 14px rgba(0,0,0,.045);
+}
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .fp-assignees-subtitle { margin: 0; padding: 0 0 8px; border-bottom: 1px solid var(--pm-border); color: var(--pm-ink); font: 600 14px/1.3 "Segoe UI", sans-serif; letter-spacing: 0; text-transform: none; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-dual-body { display: block; min-height: 0; min-width: 0; overflow: hidden; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-list-box { box-sizing: border-box; height: 100%; min-height: 0; max-height: none; min-width: 0; padding: 4px; overflow: auto; background: #fff; border: 1px solid var(--pm-border); border-radius: 6px; scrollbar-gutter: stable; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .fp-assignees-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; min-width: 0; min-height: 40px; padding: 6px; color: var(--pm-ink); background: #fff; border-bottom: 1px solid var(--pm-border); }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .fp-assignees-row > div:first-child { min-width: 0; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .fp-assignees-row > div:first-child > span:last-child { overflow-wrap: anywhere; font: 400 13px/1.4 "Segoe UI",sans-serif; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-drag-handle { position: relative; flex: 0 0 16px; width: 16px; height: 18px; color: var(--pm-muted); cursor: grab; font-size: 0; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-drag-handle::before { content: ""; position: absolute; top: 2px; left: 4px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; box-shadow: 5px 0 0 currentColor, 0 5px 0 currentColor, 5px 5px 0 currentColor, 0 10px 0 currentColor, 5px 10px 0 currentColor; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .fp-assignees-row__actions { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] :is(.pm-btn,.fp-btn,.fp-assignees-link) { box-sizing: border-box; min-height: 32px; padding: 6px 9px; color: var(--pm-ink); border: 1px solid var(--pm-border); border-radius: 6px; background: #fff; box-shadow: none; text-shadow: none; font: 400 12px/1.3 "Segoe UI",sans-serif; transform: none; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] :is(.pm-btn,.fp-btn,.fp-assignees-link):hover { background: color-mix(in srgb,var(--pm-accent) 7%,#fff); border-color: var(--pm-accent); color: var(--pm-ink); box-shadow: none; transform: none; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .fp-assignees-link--danger { color: #b13c50; border-color: #ead3d8; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .fp-assignees-form { display: grid; grid-template-columns: minmax(0,1fr) 36px; align-items: end; gap: 8px; margin: 0; padding: 4px; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .ts-category-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: var(--pm-muted); font: 400 12px/1.4 "Segoe UI",sans-serif; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; padding: 7px 9px; border: 1px solid var(--pm-border); border-radius: 6px; background: #fff; color: var(--pm-ink); font: 400 13px/1.3 "Segoe UI",sans-serif; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-inline-input { flex: 1; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .fp-assignees-form .fp-btn { width: 36px; height: 36px; min-width: 36px; padding: 0; font-size: 18px; border-color: var(--pm-accent); color: var(--pm-accent); background: #fff; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .fp-assignees-subtitle { border-left: 3px solid var(--pm-accent); padding-left: 9px; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-list-box { box-shadow: inset 0 2px 5px rgba(0,0,0,.035); }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .fp-assignees-row:nth-child(even) { background: color-mix(in srgb, var(--pm-accent) 2%, #fff); }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .fp-assignees-row:hover { background: color-mix(in srgb, var(--pm-accent) 7%, #fff); }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] :is(.pm-btn,.fp-btn,.fp-assignees-link) { background: linear-gradient(#fff, color-mix(in srgb, var(--pm-accent) 4%, #fff)); box-shadow: 0 2px 4px rgba(0,0,0,.045), inset 0 1px 0 #fff; }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] :is(.pm-btn,.fp-btn,.fp-assignees-link):hover { background: color-mix(in srgb, var(--pm-accent) 8%, #fff); box-shadow: 0 3px 7px rgba(0,0,0,.07); }
+body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] :is(input,button):focus-visible { outline: 2px solid var(--pm-accent); outline-offset: 2px; box-shadow: none; }
+@media(max-width:700px) {
+  body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] { padding: 16px; }
+  body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-modal__card { width: calc(100vw - 32px); height: calc(100vh - 32px); max-height: calc(100vh - 32px); padding: 12px; }
+  body.bluearchive-ticket-support #ts-categories-modal[data-category-editor] .pm-dual-grid { grid-template-columns: minmax(0,1fr); grid-auto-rows: 300px; overflow: auto; padding: 4px; }
+}

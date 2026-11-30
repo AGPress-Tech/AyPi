@@ -1,168 +1,58 @@
-html,
-body {
-  height: 100%;
+/* Admin directory: shared AyPi palette, header and operational controls. */
+html, body { height: 100%; }
+body.aypi-operations.admin-manager {
+  --accent: var(--ops-accent);
+  --ink: var(--ops-ink);
+  --surface: #fff;
   margin: 0;
-  background: #f5f7fb;
-}
-
-.adm-page {
-  min-height: 100%;
-}
-
-.adm-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid #dfe4ec;
-  background: #ffffff;
-}
-
-.adm-header h1 {
-  margin: 0;
-  font-size: 22px;
-  color: #1a73e8;
-}
-
-.adm-header p {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: #5f6368;
-}
-
-.adm-actions {
-  display: flex;
-  gap: 6px;
-}
-
-#fp-admin-modal {
-  position: fixed;
-  inset: 64px 12px 12px 12px;
-  background: transparent;
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  padding: 0;
+  min-width: 0;
   overflow: hidden;
+  color: var(--ops-ink);
 }
-
-#fp-admin-modal.is-hidden {
-  display: none;
-}
-
-#fp-admin-modal .fp-modal__card {
-  width: 100%;
-  max-width: 100%;
-  height: 100%;
-  max-height: 100%;
-  overflow: auto;
-  margin: 0;
-  padding: 16px;
-  box-sizing: border-box;
-}
-
-#fp-admin-modal .fp-admin-card {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-  gap: 10px;
-}
-
-#fp-admin-modal .fp-assignees-header {
-  gap: 8px;
-}
-
-#fp-admin-modal .fp-assignees-subtitle {
-  margin-top: 4px;
-}
-
-#fp-admin-modal .fp-admin-list {
-  max-height: none;
-  height: 100%;
-  min-height: 0;
-}
-
-#fp-admin-modal .fp-admin-row {
-  padding: 6px 12px;
-  font-size: 14px;
-}
-
-#fp-admin-modal .fp-admin-row__actions,
-#fp-admin-modal .fp-assignees-row__actions,
-#fp-admin-modal .fp-admin-actions {
-  gap: 6px;
-}
-
-#fp-admin-modal .fp-admin-scopes {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-}
-
-#fp-admin-modal .fp-admin-scope {
-  border: 1px solid #d0d7e2;
-  background: #f6f8fe;
-  color: #5f6368;
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 12px;
-  cursor: pointer;
-  line-height: 1.2;
-}
-
-#fp-admin-modal .fp-admin-scope.is-active {
-  background: #1a73e8;
-  border-color: #1a73e8;
-  color: #ffffff;
-}
-
-#fp-admin-modal .fp-btn,
-.adm-header .fp-btn,
-#fp-admin-add-modal .fp-btn,
-#fp-admin-edit-modal .fp-btn,
-#fp-otp-modal .fp-btn,
-#fp-approve-modal .fp-btn {
-  padding: 6px 12px;
-  font-size: 13px;
-  line-height: 1.2;
-}
-
-#fp-admin-modal #fp-admin-add-open {
-  width: auto;
-  justify-content: center;
-  margin-left: auto;
-}
-
-#fp-admin-modal #fp-admin-add-open .fp-btn__label {
-  margin-left: 6px;
-}
-
-#fp-admin-add-modal .fp-modal__card,
-#fp-admin-edit-modal .fp-modal__card,
-#fp-otp-modal .fp-modal__card,
-#fp-approve-modal .fp-modal__card {
-  max-height: calc(100vh - 24px);
-  overflow: auto;
-}
-
-#fp-admin-add-modal .fp-admin-grid,
-#fp-admin-edit-modal .fp-admin-grid,
-#fp-otp-modal .fp-admin-grid {
-  gap: 6px;
-}
-
-@media (max-height: 820px) {
-  #fp-admin-modal {
-    inset: 60px 10px 10px 10px;
-  }
-
-  #fp-admin-modal .fp-modal__card {
-    height: calc(100vh - 70px);
-    max-height: calc(100vh - 70px);
-    padding: 12px;
-  }
-
-  #fp-admin-modal .fp-admin-row {
-    padding: 5px 10px;
-  }
+.admin-manager .adm-page { min-height: 100%; }
+.admin-manager .adm-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; box-sizing: border-box; }
+.admin-manager .adm-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.admin-manager .adm-header h1 { margin: 2px 0; color: var(--ops-ink); font: 800 23px/1.15 "Trebuchet MS", "Segoe UI", sans-serif; letter-spacing: -.6px; }
+.admin-manager .adm-header p { margin: 2px 0 0; color: var(--ops-muted); font-size: 12px; }
+.admin-manager .adm-actions { display: flex; gap: 8px; flex-wrap: nowrap; }
+body.admin-manager #fp-admin-modal { position: fixed; inset: 86px 16px 16px; display: flex; align-items: stretch; justify-content: center; padding: 0; background: transparent; overflow: hidden; }
+body.admin-manager #fp-admin-modal.is-hidden { display: none; }
+body.admin-manager .fp-modal:not(#fp-admin-modal) { padding: 16px; background: rgba(var(--ops-ink-rgb), .45); backdrop-filter: blur(3px); }
+body.admin-manager .fp-modal__card { box-sizing: border-box; width: min(540px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 20px; overflow: auto; color: var(--ops-ink); border: 1px solid var(--ops-line); border-top: 3px solid var(--ops-accent-2); border-radius: var(--ops-radius); background: #fff; box-shadow: 0 8px 26px rgba(var(--ops-accent-rgb), .08); }
+body.admin-manager #fp-admin-modal .fp-admin-card { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 10px; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 12px; overflow: hidden; border-top: 1px solid var(--ops-line); }
+body.admin-manager .fp-assignees-subtitle { margin: 0; padding: 0 0 9px; border-bottom: 1px solid var(--ops-line); color: var(--ops-ink); font: 700 15px/1.3 "Segoe UI", sans-serif; text-transform: none; letter-spacing: 0; }
+body.admin-manager .fp-assignees-header { gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--ops-line); }
+body.admin-manager .fp-assignees-header h3 { color: var(--ops-ink); font: 700 19px/1.3 "Segoe UI", sans-serif; }
+body.admin-manager #fp-admin-list { min-width: 0; min-height: 0; height: 100%; max-height: none; overflow: auto; padding: 4px; border: 1px solid var(--ops-line); border-radius: 6px; background: #fff; scrollbar-gutter: stable; }
+body.admin-manager #fp-admin-list .fp-admin-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; padding: 7px 8px; border-bottom: 1px solid var(--ops-line); color: var(--ops-ink); font-size: 13px; background: #fff; }
+body.admin-manager #fp-admin-list .fp-admin-row > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+body.admin-manager #fp-admin-list .fp-admin-row:hover { background: var(--ops-soft); }
+body.admin-manager :is(.fp-admin-row__actions, .fp-assignees-row__actions, .fp-admin-actions, .fp-admin-scopes) { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; }
+body.admin-manager .fp-admin-actions { justify-content: flex-end; }
+body.admin-manager #fp-admin-modal .fp-admin-actions { padding-top: 10px; }
+body.admin-manager :is(.fp-btn, .fp-admin-scope, .fp-assignees-link, .fp-link-btn) { box-sizing: border-box; min-height: 34px; padding: 7px 12px; border: 1px solid var(--ops-line); border-radius: var(--ops-radius); color: var(--ops-ink); background: #fff; font: 400 12px/1.3 "Segoe UI", sans-serif; text-shadow: none; box-shadow: none; transform: none; }
+body.admin-manager :is(.fp-btn, .fp-admin-scope, .fp-assignees-link, .fp-link-btn):hover { color: var(--ops-ink); background: var(--ops-soft); border-color: var(--ops-accent); box-shadow: none; transform: none; }
+body.admin-manager .fp-btn::before, body.admin-manager .fp-btn::after { display: none; }
+body.admin-manager .fp-btn--danger { color: #b13c50; border-color: #ead3d8; background: #fff; }
+body.admin-manager .fp-btn--primary { background: var(--ops-accent); color: #fff; border-color: var(--ops-accent); }
+body.admin-manager #fp-admin-modal .fp-admin-scope { min-height: 30px; padding: 5px 10px; border-radius: 6px; color: var(--ops-muted); }
+body.admin-manager #fp-admin-modal .fp-admin-scope.is-active { border-color: var(--ops-accent); background: var(--ops-soft); color: var(--ops-ink); font-weight: 600; }
+body.admin-manager #fp-admin-modal #fp-admin-add-open { width: auto; min-height: 36px; margin-left: auto; border-color: var(--ops-accent); background: #fff; color: var(--ops-ink); }
+body.admin-manager .fp-btn__icon { background: var(--ops-soft); color: var(--ops-accent); }
+body.admin-manager .fp-icon-mi { color: var(--ops-accent); text-shadow: none; }
+body.admin-manager .fp-btn__label { font-weight: 400; text-shadow: none; }
+body.admin-manager #fp-admin-add-open .fp-btn__label { margin-left: 6px; }
+body.admin-manager :is(input, select) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; padding: 7px 9px; color: var(--ops-ink); border: 1px solid var(--ops-line); border-radius: 6px; background: #fff; font: 400 13px/1.3 "Segoe UI", sans-serif; }
+body.admin-manager :is(input, select, button):focus-visible { outline: 2px solid var(--ops-accent); outline-offset: 2px; box-shadow: none; }
+body.admin-manager .adm-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: var(--ops-muted); font-size: 12px; }
+body.admin-manager .fp-admin-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 12px; padding: 4px; }
+body.admin-manager .fp-admin-password { margin-top: 12px; padding-top: 12px; border-color: var(--ops-line); }
+body.admin-manager .fp-message { color: var(--ops-muted); }
+body.admin-manager .fp-message--error { color: #b13c50; }
+body.admin-manager ::-webkit-scrollbar-thumb { background: var(--ops-accent); border-radius: 8px; }
+body.admin-manager ::-webkit-scrollbar-track { background: var(--ops-soft); }
+@media(max-width: 720px) {
+  body.admin-manager #fp-admin-modal { inset: 86px 12px 12px; }
+  body.admin-manager #fp-admin-list .fp-admin-row { grid-template-columns: minmax(0, 1fr); }
+  body.admin-manager #fp-admin-list .fp-admin-row__actions { justify-content: flex-end; }
 }

@@ -101,6 +101,9 @@ let customSelectId = 0;
 
 function ensureCustomSelect(selectEl) {
     if (!selectEl) return;
+    // Shared operational logins use the same native fields as Maintenance.
+    // Login selectors and the page-wide initializer both pass through here.
+    if (selectEl.closest("#pm-login-modal[data-aypi-login]")) return;
     if (!selectEl.id) {
         customSelectId += 1;
         selectEl.id = `pm-custom-select-${customSelectId}`;

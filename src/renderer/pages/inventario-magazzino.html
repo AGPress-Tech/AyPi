@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="../styles/utilities/aypi-operations-ui.css" />
   <link rel="stylesheet" href="../styles/utilities/aypi-login.css" />
   <link rel="stylesheet" href="../styles/utilities/warehouse-login.css" />
+  <link rel="stylesheet" href="../styles/utilities/aypi-login-legacy.css" />
 </head>
 
 <body>
@@ -1368,18 +1369,19 @@
     </button>
   </div>
 
-  <div class="restriction-backdrop warehouse-login-backdrop" id="warehouseLoginDialog" aria-hidden="true">
+  <div class="restriction-backdrop warehouse-login-backdrop" id="warehouseLoginDialog" data-aypi-login aria-hidden="true">
     <section class="warehouse-login-dialog aypi-login-dialog aypi-login-embedded" role="dialog" aria-modal="true" aria-labelledby="warehouseLoginTitle">
       <div class="warehouse-login-identity-content">
         <header class="warehouse-login-header aypi-login-header">
           <span class="aypi-module-logo" role="img" aria-label="AyPi"><span class="aypi-module-logo__ay">Ay</span><span class="aypi-module-logo__pi">Pi</span><span class="aypi-module-logo__halo"></span><span class="aypi-module-logo__slash"></span></span>
           <div class="aypi-login-title">
             <span class="section-label">ACCESSO OPERATORE</span>
-            <h2 id="warehouseLoginTitle">Accedi al magazzino</h2>
+            <h2 id="warehouseLoginTitle">Inventario magazzino</h2>
 
           </div>
           <button id="closeWarehouseLogin" class="aypi-login-close" type="button" aria-label="Chiudi">&#215;</button>
         </header>
+        <p class="aypi-login-description">Seleziona il dipendente che utilizza il modulo.</p>
         <div class="warehouse-login-choice" role="tablist" aria-label="Tipo di accesso">
           <button class="is-active" id="warehouseLoginEmployeeChoice" type="button">
             Dipendente
@@ -1393,9 +1395,7 @@
           <label><span>Dipendente</span><select id="warehouseLoginEmployee">
               <option value="">Seleziona reparto</option>
             </select></label>
-          <button class="warehouse-login-confirm" id="warehouseEmployeeLoginConfirm" type="button">
-            Entra
-          </button>
+          <div class="dialog-actions"><button class="warehouse-login-confirm" id="warehouseEmployeeLoginConfirm" type="button">Accedi</button></div>
         </section>
         <section class="warehouse-login-panel" id="warehouseAdminLoginPanel" hidden>
           <label><span>Admin</span><select id="warehouseLoginAdmin">
@@ -1406,9 +1406,7 @@
           <p class="warehouse-login-error" id="warehouseLoginError" role="alert" hidden>
             Password errata.
           </p>
-          <button class="warehouse-login-confirm" id="warehouseAdminLoginConfirm" type="button">
-            Entra
-          </button>
+          <div class="dialog-actions"><button class="warehouse-login-confirm" id="warehouseAdminLoginConfirm" type="button">Accedi</button></div>
         </section>
       </div>
     </section>
