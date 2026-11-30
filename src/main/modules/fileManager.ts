@@ -8,7 +8,7 @@ import { registerProcessingCyclesIpc } from "./processing-cycles/ipc";
 
 import { ipcMain, dialog, shell, BrowserWindow, app, screen } from "electron";
 import path from "path";
-import { revealThemedWindow } from "./file-manager/themed-window";
+import { revealThemedWindow, setEngineeringWindowTheme } from "./file-manager/themed-window";
 import fs from "fs";
 import log from "electron-log";
 import {
@@ -2269,15 +2269,17 @@ function openAdminManagerWindow(
     });
 }
 
-function openTransferAttrezzaggioWindow(mainWindow) {
+function openTransferAttrezzaggioWindow(mainWindow, options: { theme?: "standard" | "bluearchive" } = {}) {
+    const theme = options.theme === "bluearchive" ? "bluearchive" : options.theme === "standard" ? "standard" : interfaceIconTheme;
     if (isWindowAlive(transferAttrezzaggioWindow)) {
+        setEngineeringWindowTheme(transferAttrezzaggioWindow, theme);
         showWindow(transferAttrezzaggioWindow);
         return;
     }
 
     allowTransferAttrezzaggioWindowClose = false;
     transferAttrezzaggioClosePromptPending = false;
-    const deferUntilMaximized = interfaceIconTheme === "standard";
+    const deferUntilMaximized = theme === "standard";
     transferAttrezzaggioWindow = new BrowserWindow({
         width: 1280,
         height: 860,
@@ -2291,7 +2293,9 @@ function openTransferAttrezzaggioWindow(mainWindow) {
     if (deferUntilMaximized) transferAttrezzaggioWindow.maximize();
     transferAttrezzaggioWindow.loadFile(
         path.join(__dirname, "..", "pages", "attrezzaggio.html"),
+        { query: { theme } },
     );
+    setEngineeringWindowTheme(transferAttrezzaggioWindow, theme);
     transferAttrezzaggioWindow.setMenu(null);
     transferAttrezzaggioWindow.once("ready-to-show", () => {
         if (!transferAttrezzaggioWindow?.isDestroyed()) {
@@ -2318,8 +2322,10 @@ function openTransferAttrezzaggioWindow(mainWindow) {
     });
 }
 
-function openRegistrazioniProgettazioneWindow(mainWindow: BrowserWindow) {
+function openRegistrazioniProgettazioneWindow(mainWindow: BrowserWindow, options: { theme?: "standard" | "bluearchive" } = {}) {
+    const theme = options.theme === "bluearchive" ? "bluearchive" : options.theme === "standard" ? "standard" : interfaceIconTheme;
     if (isWindowAlive(registrazioniProgettazioneWindow)) {
+        setEngineeringWindowTheme(registrazioniProgettazioneWindow, theme);
         registrazioniProgettazioneWindow.maximize();
         showWindow(registrazioniProgettazioneWindow);
         return;
@@ -2338,7 +2344,9 @@ function openRegistrazioniProgettazioneWindow(mainWindow: BrowserWindow) {
     registrazioniProgettazioneWindow.maximize();
     registrazioniProgettazioneWindow.loadFile(
         path.join(__dirname, "..", "pages", "registrazioni-progettazione.html"),
+        { query: { theme } },
     );
+    setEngineeringWindowTheme(registrazioniProgettazioneWindow, theme);
     registrazioniProgettazioneWindow.setMenu(null);
     registrazioniProgettazioneWindow.once("ready-to-show", () => {
         if (!registrazioniProgettazioneWindow?.isDestroyed()) {
@@ -3058,11 +3066,11 @@ function setupFileManager(mainWindow) {
                     : "standard",
         });
     });
-    ipcMain.on("open-attrezzaggio-window", () => {
-        openTransferAttrezzaggioWindow(mainWindow);
+    ipcMain.on("open-attrezzaggio-window", (_event, payload) => {
+        openTransferAttrezzaggioWindow(mainWindow, { theme: payload?.theme });
     });
-    ipcMain.on("open-registrazioni-progettazione-window", () => {
-        openRegistrazioniProgettazioneWindow(mainWindow);
+    ipcMain.on("open-registrazioni-progettazione-window", (_event, payload) => {
+        openRegistrazioniProgettazioneWindow(mainWindow, { theme: payload?.theme });
     });
     ipcMain.on("open-inventario-magazzino-window", (_event, payload) => {
         openInventarioMagazzinoWindow(mainWindow, {

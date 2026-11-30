@@ -1,0 +1,42 @@
+/* Screen-only operational palette. Printed engineering sheets keep their own styles. */
+html[data-module-theme] {
+  --engineering-accent: #168eea;
+  --engineering-accent-2: #31c8f3;
+  --engineering-ink: #173451;
+  --engineering-muted: #648097;
+  --engineering-line: #d9e8f1;
+  --engineering-soft: #e8f8ff;
+  --engineering-bg: #f2f8fc;
+  background-color: var(--engineering-bg);
+}
+html[data-module-theme="standard"] {
+  --engineering-accent: #cc930e;
+  --engineering-accent-2: #e5b33e;
+  --engineering-ink: #332f2b;
+  --engineering-muted: #827760;
+  --engineering-line: #e8dfce;
+  --engineering-soft: #fff6e2;
+  --engineering-bg: #f7f4ed;
+}
+body.engineering-module {
+  --accent: var(--engineering-accent);
+  --bg: var(--engineering-bg);
+  --text: var(--engineering-ink);
+  --text-soft: var(--engineering-muted);
+  --line: var(--engineering-line);
+  --line-strong: color-mix(in srgb, var(--engineering-accent) 30%, var(--engineering-line));
+}
+.engineering-module :is(.toolbar button, .card-actions button, .debug-stage button) {
+  border-radius: 6px 14px 6px 14px;
+  border-color: color-mix(in srgb, var(--engineering-accent) 45%, transparent);
+  color: var(--engineering-ink);
+  background: #fff;
+  text-shadow: none;
+}
+.engineering-module :is(.toolbar button, .card-actions button, .debug-stage button):hover {
+  background: var(--engineering-soft);
+  border-color: var(--engineering-accent);
+  color: var(--engineering-ink);
+}
+.engineering-module :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--engineering-accent); }
+.engineering-module :is(input, select, textarea, button):focus-visible { outline: 2px solid var(--engineering-accent); outline-offset: 2px; }
