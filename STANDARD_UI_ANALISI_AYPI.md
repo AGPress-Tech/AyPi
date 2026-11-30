@@ -1,5 +1,11 @@
 # Standard UI dei moduli di analisi AyPi
 
+## Schede attrezzaggio e Registrazioni Progettazione: temi (30 novembre 2026)
+
+Entrambi i moduli ricevono il tema dalla home: AGPress ambra (`standard`) o Blue Archive azzurro. L'inizializzazione sincrona usa `engineering-theme-bootstrap.js`; `engineering-module-ui.css` espone i colori operativi comuni. Le palette ambra sono generate da `generate-engineering-agpress.cjs` a partire dagli stili originali, con lo stesso convertitore della home e l'estrattore condiviso `tools/lib/theme-palette.cjs`. Riutilizzare il layout di Transfer/Centri e Stampi/Progetti Speciali, preservando i colori semantici. Tutti gli adattamenti sono limitati allo schermo: CSS di stampa, documenti ed export rimangono separati.
+
+Riaprire una finestra esistente cambia palette tramite `engineering-theme-changed` senza ricaricare documento, bozza o vista. Conservare le conferme delle modifiche non salvate. I due entry point delle Registrazioni vengono compilati come IIFE per isolare le funzioni omonime (snapshot, reset, read) e lasciare come unico collegamento esplicito `globalThis.specialProjectsForm`; evitare collisioni che eludano il controllo delle bozze dei Progetti Speciali. `tools/test-engineering-themes-ui.cjs` usa factory e renderer reali con IPC isolati: temi/payload della home, quattro varianti a 1520×960 e 1000×680, riuso della finestra, bozza, protezione dall'uscita e parità degli stili in stampa. Non richiede modifiche backend.
+
 ## Categorie Ticket Support (30 novembre 2026)
 
 Il dialogo Gestione categorie ticket usa `ticket-support-categories.css`, condiviso dalle viste operatore/admin e basato sulle variabili della palette corrente. Dialogo compatto entro 1000×560px e limiti del viewport, due pannelli bianchi distinti per tipologie/ambiti, titoli leggibili, liste a scorrimento interno e campi etichettati con pulsanti di aggiunta quadrati da 36px, nello stile a bordo accentato. Sotto 700px i pannelli scorrono in verticale. Conservare Modifica/Rimuovi, Invio per aggiungere e trascinamento con la stessa maniglia a sei punti, resa senza dipendenze dai font remoti. Test `tools/test-ticket-categories-ui.cjs`: due viste/temi a 1520×960, 980×680 e 640×600, geometria, modifica/annullamento, aggiunta, rinomina e riordino persistenti su backend locale isolato.

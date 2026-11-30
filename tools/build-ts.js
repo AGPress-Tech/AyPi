@@ -64,6 +64,12 @@ result = spawnSync("node", [path.join(__dirname, "generate-ticket-support-agpres
 });
 if (result.status !== 0) process.exit(result.status ?? 1);
 
+// Screen-only engineering palettes share the home AGPress color conversion.
+result = spawnSync("node", [path.join(__dirname, "generate-engineering-agpress.cjs")], {
+  stdio: "inherit", shell: true, cwd: rootDir,
+});
+if (result.status !== 0) process.exit(result.status ?? 1);
+
 // Copy non-JS/TS runtime assets
 copyDir(path.join(rootDir, "assets"), path.join(distDir, "assets"));
 copyDir(

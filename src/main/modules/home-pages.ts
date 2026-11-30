@@ -145,11 +145,13 @@ export function createHomePages(
                     label: "Schede Attrezzaggio",
                     description: "Configurazioni di attrezzaggio",
                     channel: "open-attrezzaggio-window",
+                    channelArgs: [{ theme: MODULE_THEME }],
                 },
                 {
                     label: "Registrazioni Progettazione",
                     description: "Registrazioni stampi e progetti speciali",
                     channel: "open-registrazioni-progettazione-window",
+                    channelArgs: [{ theme: MODULE_THEME }],
                 },
                 {
                     label: "Inventario magazzino",

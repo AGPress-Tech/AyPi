@@ -1,6 +1,26 @@
 import type { BrowserWindow } from "electron";
 
 const waiting = new WeakSet<BrowserWindow>();
+const liveThemes = new WeakMap<BrowserWindow, "standard" | "bluearchive">();
+const pendingThemes = new WeakSet<BrowserWindow>();
+
+/** Update engineering palettes in place, keeping the current view and unsaved form. */
+export function setEngineeringWindowTheme(win: BrowserWindow, theme: "standard" | "bluearchive") {
+    if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+    liveThemes.set(win, theme);
+    win.setBackgroundColor(theme === "standard" ? "#f7f4ed" : "#f2f8fc");
+    const notify = () => {
+        pendingThemes.delete(win);
+        if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
+            win.webContents.send("engineering-theme-changed", liveThemes.get(win));
+        }
+    };
+    if (!win.webContents.isLoadingMainFrame()) notify();
+    else if (!pendingThemes.has(win)) {
+        pendingThemes.add(win);
+        win.webContents.once("did-finish-load", notify);
+    }
+}
 
 /** Non mostrare il documento precedente mentre una finestra cambia tema/pagina. */
 export function revealThemedWindow(win: BrowserWindow, maximize = false) {
