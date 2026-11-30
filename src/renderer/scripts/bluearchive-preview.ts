@@ -305,7 +305,8 @@ function assistantWeatherMessage(character: "arona" | "plana") {
 
 function assistantPageHint(character: "arona" | "plana") {
     const hints: Record<string, string> = {
-        moduli: "In Moduli trovi manutenzioni, stampi, morsetti, strumenti di misura e Ticket Support.",
+        moduli: "In Moduli trovi manutenzioni, stampi, morsetti, Qualità e Modulistica e Ticket Support.",
+        qualita: "In Qualità e Modulistica trovi Gestione Modulistica e Strumenti di Misura.",
         programmi:
             "In Programmi trovi la pianificazione di ogni reparto e il programma delle consegne.",
         articoli:
@@ -1292,6 +1293,10 @@ function renderActions(page: PageDefinition) {
                     else showBubble(text, 5500);
                     return;
                 }
+                if (action?.page) {
+                    renderPage(action.page);
+                    return;
+                }
                 if (action?.addressKey)
                     require("electron").ipcRenderer.send("open-address", {
                         key: action.addressKey,
@@ -1424,15 +1429,15 @@ function applyPage(pageKey: string) {
     heroDescription!.textContent = page.description;
     sectionTitle!.textContent = page.heading;
     heroNumber!.textContent = page.title.charAt(0).toUpperCase();
-    pageNumber!.textContent = String(pageOrder.indexOf(pageKey) + 1).padStart(
-        2,
-        "0",
-    );
+    const rootPages = pageOrder.filter((key) => !pages[key].parentAction);
+    pageNumber!.textContent = page.parentAction ? page.code.charAt(0) : String(rootPages.indexOf(pageKey) + 1).padStart(2, "0");
+    const pageIndexSuffix = pageNumber?.parentElement?.querySelector("span");
+    if (pageIndexSuffix) pageIndexSuffix.textContent = page.parentAction ? "/ MDL" : `/ ${String(rootPages.length).padStart(2, "0")}`;
 
     document
         .querySelectorAll<HTMLButtonElement>(".nav-item")
         .forEach((item) => {
-            item.classList.toggle("active", item.dataset.page === pageKey);
+            item.classList.toggle("active", item.dataset.page === pageKey || (!!page.parentAction && item.dataset.page === "moduli"));
         });
 
     if (pageKey === "mes-scada") {
@@ -1707,6 +1712,9 @@ document.getElementById("menuWebsite")?.addEventListener("click", () => {
 });
 
 const managementIpc = require("electron").ipcRenderer;
+managementIpc.on("home-open-page", (_event: unknown, pageKey: string) => {
+    if (pageKey === "qualita") renderPage(pageKey);
+});
 setupBackups();
 const stations = setupWorkstations(() => {
     if (footerClock) {

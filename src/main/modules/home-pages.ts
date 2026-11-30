@@ -6,6 +6,7 @@ export type ActionItem = {
     channelArgs?: unknown[];
     invoke?: boolean;
     requiresAdmin?: boolean;
+    page?: string;
 };
 
 export type PageDefinition = {
@@ -15,6 +16,7 @@ export type PageDefinition = {
     code: string;
     actions?: ActionItem[];
     calculator?: boolean;
+    parentAction?: string;
 };
 
 export function createHomePages(
@@ -43,9 +45,10 @@ export function createHomePages(
                     addressKey: "moduli.openManutenzioni",
                 },
                 {
-                    label: "Strumenti di Misura",
-                    description: "Tarature e strumenti di controllo",
-                    addressKey: "moduli.openTarature",
+                    label: "Qualità e Modulistica",
+                    description: "Documenti di certificazione e strumenti di misura",
+                    channel: "quality-open",
+                    page: "qualita",
                 },
                 {
                     label: "Gestione Stampi",
@@ -281,6 +284,17 @@ export function createHomePages(
                 channel: "turning-analysis-open",
                 invoke: true,
             },
+        ],
+    };
+    pages.qualita = {
+        title: "Qualità e Modulistica",
+        heading: "Seleziona un modulo qualità",
+        description: "Gestisci la documentazione di certificazione e gli strumenti di controllo aziendali.",
+        code: "QLT",
+        parentAction: "quality-open",
+        actions: [
+            { label: "Gestione Modulistica", description: "Documenti, edizioni e storico delle modifiche", channel: "quality-register" },
+            { label: "Strumenti di Misura", description: "Tarature e strumenti di controllo", addressKey: "moduli.openTarature" },
         ],
     };
     return pages;

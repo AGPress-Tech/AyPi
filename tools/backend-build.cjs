@@ -36,6 +36,17 @@ function compile(root, name) {
     getNewLine: () => '\n',
   }));
   if (emitted.emitSkipped || !files.size) throw new Error(`${target.config}: nessun file compilato.`);
+  // Current sanitize-html uses an ESM parser. Bundle only its adapter so the
+  // shared backend services remain usable inside Electron's CommonJS Node 20.
+  if (name === 'backend') {
+    const relative = 'modules/quality-documents/html-runtime.js';
+    const bundled = require('esbuild').buildSync({
+      entryPoints: [path.join(root, 'backend/src/modules/quality-documents/html-runtime.ts')],
+      bundle: true, platform: 'node', format: 'cjs', target: 'node20', write: false,
+      legalComments: 'inline', logLevel: 'silent',
+    });
+    files.set(path.join(output, relative), Buffer.from(bundled.outputFiles[0].contents));
+  }
   return { root, output, files };
 }
 

@@ -1,0 +1,46 @@
+﻿/* Operational chrome and typography use turning-analysis.css and the shared AyPi styles. */
+[hidden] { display: none !important; }
+.header-actions { flex-wrap: wrap; white-space: normal; }
+main { padding-top: 14px; }
+#registry { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 12px; }
+.section-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.section-heading h2 { margin: 0; font-size: 16px; }
+.section-heading .actions { margin-left: auto; }
+.actions button.primary { background: #fff; color: var(--ops-accent); border-color: var(--ops-accent); }
+.actions, dialog:not(.aypi-login-dialog) .dialog-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+#actor, #count { font-size: 11px; color: var(--ops-muted); }
+#registry .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 10px 12px; background: white; border: 1px solid var(--ops-line); border-radius: 9px; }
+label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+#registry .table-scroll { flex: 1; min-height: 0; max-height: none; overflow: auto; border: 1px solid var(--ops-line); border-radius: 9px; background: white; }
+#registry thead { position: sticky; top: 0; z-index: 3; background: var(--ops-soft); }
+#registry th { white-space: nowrap; }
+#registry th button { padding: 0; border: 0; border-radius: 0; background: transparent; font-weight: 600; }
+#registry td { white-space: normal; vertical-align: top; }
+#registry td:nth-child(2) { min-width: 220px; }
+#registry td:first-child { white-space: nowrap; font-weight: 600; }
+#registry td:last-child { min-width: 190px; }
+#registry td button { margin: 2px; padding: 5px 7px; }
+.badge { display: inline-block; padding: 3px 6px; font-size: 11px; border: 1px solid var(--ops-line); border-radius: 4px; }
+.incomplete { color: #84540a; background: #fff4d9; }
+dialog:not(.aypi-login-dialog) { width: min(900px, calc(100vw - 48px)); max-height: calc(100vh - 48px); padding: 20px; }
+dialog:not(.aypi-login-dialog)[open], dialog:not(.aypi-login-dialog) form { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+dialog:not(.aypi-login-dialog) h2 { margin: 0; font-size: 18px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; overflow: auto; padding: 6px; min-height: 0; align-content: start; }
+.form-grid label.wide { grid-column: 1 / -1; }
+textarea { font: inherit; color: inherit; min-width: 0; min-height: 70px; padding: 6px 8px; border: 1px solid var(--ops-line); border-radius: 5px; resize: vertical; }
+textarea:focus-visible { outline: 2px solid var(--ops-accent); outline-offset: 2px; }
+dialog:not(.aypi-login-dialog) .dialog-actions { justify-content: flex-end; flex-shrink: 0; border-top: 1px solid var(--ops-line); padding-top: 12px; }
+.dialog-content { overflow: auto; min-height: 0; padding: 6px; overflow-wrap: anywhere; }
+#historyDialog { width: calc(100vw - 48px); height: calc(100vh - 48px); }
+#historyBody { flex: 1; }
+.history-entry { padding: 16px; border: 1px solid var(--ops-line); border-left: 3px solid var(--ops-accent); margin-bottom: 12px; }
+.history-entry h3 { margin: 0 0 8px; font-size: 14px; }
+.history-entry table, #importPreview table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.history-entry :is(th, td), #importPreview :is(th, td) { padding: 7px 9px; border-right: 1px solid var(--ops-line); border-bottom: 1px solid var(--ops-line); text-align: left; }
+#status:empty, [role=alert]:empty { display: none; }
+#status { margin: 0; font-size: 12px; }
+[role=alert] { color: #9b2626; margin: 0; }
+#importPreview { max-height: 38vh; }
+#importPreview table { table-layout: fixed; }
+
+.destination-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;grid-column:1/-1;padding:12px;border:1px solid var(--ops-line);border-radius:7px}.destination-fields .actions{margin-top:8px}.destination-fields p{font-size:12px;color:var(--ops-muted);margin:0}
