@@ -53,6 +53,15 @@ export function registerAnalysisTarget(
     modules.set(id, { open, owns, exists });
     destinationCache.clear();
 }
+/** Document register links share module factories and station checks, without changing ERP context. */
+export function registeredModuleDestinations() {
+    return stationCatalog.filter(entry=>entry.target && modules.has(entry.target as AnalysisTarget) && !entry.retired)
+        .map(entry=>({id:entry.target!,label:entry.label,available:canAccessStationEntry(entry.id)}));
+}
+export async function openRegisteredModule(target: string) {
+    if (!(ANALYSIS_TARGETS as readonly string[]).includes(target)) throw Error("Modulo interno non registrato. Crearlo e registrarlo in AyPi prima di collegarlo.");
+    return navigateAnalysis(target as AnalysisTarget,{});
+}
 async function destinationExists(
     target: AnalysisTarget,
     context: AnalysisContext,

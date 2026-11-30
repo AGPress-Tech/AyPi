@@ -23,7 +23,7 @@ export type StationEntry = {
 export const stationCatalog: StationEntry[] = [];
 for (const [key, page] of Object.entries(createHomePages("standard"))) {
     const parent = `section:${key}`;
-    stationCatalog.push({ id: parent, label: page.title });
+    stationCatalog.push({ id: parent, label: page.title, parent: page.parentAction });
     for (const action of page.actions || [])
         stationCatalog.push({
             id: action.addressKey || action.channel!,

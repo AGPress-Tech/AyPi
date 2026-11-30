@@ -1,4 +1,5 @@
 import { installAnalysisLinks } from "../modules/analysis-links";
+import { qualityDocumentFooterHtml } from "../modules/quality-document-footer";
 import type { AnalysisContext } from "../../main/modules/analysis-navigation-model";
 import {
     cycleHeaderFields,
@@ -10,6 +11,10 @@ import {
     ProcessingCycle,
 } from "../modules/processing-cycle-document";
 const ipc = require("electron").ipcRenderer;
+document.getElementById("cycleInstruction")!.onclick=()=>void action(async()=>{
+    const result=await ipc.invoke("quality-open-instruction","IL54-7");
+    if(!result.ok)throw Error(result.error || "Istruzione non disponibile.");
+});
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById(id) as T;
 let view = "home",
@@ -41,7 +46,18 @@ function show(name: string) {
     for (const key of ["home", "list", "form"])
         $(key + "View").hidden = key !== name;
     window.scrollTo(0, 0);
+    if (name === "form") void updateDocumentFooter();
 }
+async function updateDocumentFooter() {
+    const host = $("documentFooter");
+    if (!host) return;
+    try {
+        const result = await ipc.invoke("quality-document-footer", "M08-7");
+        if (!result.ok) throw Error(result.error || "Registro Qualità non disponibile.");
+        host.innerHTML = qualityDocumentFooterHtml(result.item);
+    } catch (error) { host.textContent = "Modello M08-7 · " + (error as Error).message; }
+}
+window.addEventListener("focus", () => { if (view === "form") void updateDocumentFooter(); });
 function collect(): ProcessingCycle {
     if (view !== "form") return draft;
     const header = Object.fromEntries(
@@ -153,7 +169,7 @@ function fieldHtml(
     const attr = phase ? "data-phase-field" : "data-header",
         disabled = readOnly ? "disabled" : "",
         required = !phase && field.key === "codiceProdotto" ? "required" : "";
-    return `<label class="cycle-field">${esc(field.label)}${required ? " *" : ""}${field.key === "descrizione" ? `<textarea ${attr}="${field.key}" rows="2" maxlength="10000" ${disabled}>${esc(source[field.key])}</textarea>` : `<input ${attr}="${field.key}" type="${field.type || "text"}" value="${esc(source[field.key])}" maxlength="${field.key === "codiceProdotto" ? 200 : 1000}" ${required} ${disabled}>`}</label>`;
+    return `<label class="cycle-field"><span class="cycle-field-label">${esc(field.label)}${required ? " *" : ""}</span>${field.key === "descrizione" ? `<textarea ${attr}="${field.key}" rows="2" maxlength="10000" ${disabled}>${esc(source[field.key])}</textarea>` : `<input ${attr}="${field.key}" type="${field.type || "text"}" value="${esc(source[field.key])}" maxlength="${field.key === "codiceProdotto" ? 200 : 1000}" ${required} ${disabled}>`}</label>`;
 }
 function headerRow(keys: string[], cls = "") {
     return `<div class="cycle-technical-row ${cls}">${keys.map((key) => fieldHtml(cycleHeaderFields.find((field) => field.key === key)!, draft)).join("")}</div>`;
@@ -163,7 +179,7 @@ function renderPhases() {
         draft.fasi
             .map(
                 (phase, index) =>
-                    `<article class="cycle-phase" data-phase-id="${esc(phase.id)}"><div class="cycle-phase-heading">${readOnly ? "" : `<button type="button" class="phase-drag" draggable="true" aria-label="Trascina fase ${(index + 1) * 5}" title="Trascina per spostare la fase">⠿</button>`}<strong>Fase ${(index + 1) * 5}</strong><div class="phase-actions" ${readOnly ? "hidden" : ""}><button type="button" data-remove-phase aria-label="Elimina fase ${(index + 1) * 5}" title="Elimina fase">×</button></div></div><div class="cycle-phase-grid">${cyclePhaseFields
+                    `<article class="cycle-phase" data-phase-id="${esc(phase.id)}"><div class="cycle-phase-heading">${readOnly ? "" : `<button type="button" class="phase-drag" draggable="true" aria-label="Trascina fase ${(index + 1) * 5}" title="Trascina per spostare la fase">⠿</button>`}<strong><span>Fase </span><span class="phase-number">${(index + 1) * 5}</span></strong><div class="phase-actions" ${readOnly ? "hidden" : ""}><button type="button" data-remove-phase aria-label="Elimina fase ${(index + 1) * 5}" title="Elimina fase">×</button></div></div><div class="cycle-phase-grid">${cyclePhaseFields
                         .slice(0, 3)
                         .map((field) => fieldHtml(field, phase, true))
                         .join(
@@ -365,9 +381,11 @@ async function print(item: ProcessingCycle) {
                 ? "data:image/png;base64," +
                   fs.readFileSync(logoPath).toString("base64")
                 : "";
+        const footer = await ipc.invoke("quality-document-footer", "M08-7");
+        if (!footer.ok) throw Error(footer.error || "Registro Qualità non disponibile.");
         const result = await ipc.invoke("attrezzaggio-preview-pdf", {
             title: "Ciclo di lavorazione " + item.codiceProdotto,
-            html: processingCyclePrintHtml(item, logo),
+            html: processingCyclePrintHtml(item, logo, footer.item),
             pageSize: "A4",
             landscape: false,
         });

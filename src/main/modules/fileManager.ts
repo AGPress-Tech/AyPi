@@ -44,6 +44,7 @@ import { setupRealtimeClient } from "./file-manager/realtime-client";
 import { registerFilesystemDialogIpc } from "./file-manager/filesystem-dialog-ipc";
 import { registerFileNavigationIpc } from "./file-manager/file-navigation-ipc";
 import { registerMeasurementIpc } from "./measurement-instruments/ipc";
+import { registerQualityDocumentsIpc } from "./quality-documents/ipc";
 import { registerMaintenanceIpc } from "./maintenance/ipc";
 import { registerAdminStateIpc } from "./file-manager/admin-state-ipc";
 import { registerWorkstations, canAccessStationEntry } from "./workstations";
@@ -2534,6 +2535,7 @@ function setupFileManager(mainWindow) {
         getInterfaceIconPath,
     );
     const tooling = registerToolingIpc(mainWindow, getInterfaceIconPath);
+    registerQualityDocumentsIpc(mainWindow, getInterfaceIconPath, () => measurement.open());
     const maintenance = registerMaintenanceIpc(
         mainWindow,
         getInterfaceIconPath,

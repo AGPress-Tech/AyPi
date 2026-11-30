@@ -1,5 +1,9 @@
 # UI consistency
 
+- **Lettura obbligatoria prima di qualsiasi lavoro UI:** [AYPI_UI_KNOWLEDGE.md](AYPI_UI_KNOWLEDGE.md). È la mappa dei riferimenti reali e dei componenti da riutilizzare, inclusi i login operatore. Aggiornarla quando l'utente stabilisce una convenzione comune; usare [STANDARD_UI_ANALISI_AYPI.md](STANDARD_UI_ANALISI_AYPI.md) per i dettagli operativi e le verifiche. Un login fa parte dell'interfaccia del modulo: deve seguire anche struttura Reparto/Dipendente, comandi e comportamento di accesso esistenti, non soltanto logo e colori. Escludere `.aypi-login-dialog` dalle regole CSS generiche dei form del modulo.
+
+- **PRIORITÀ IMPORTANTISSIMA — coerenza, continuità e uniformità stilistica.** Prima di creare o modificare qualsiasi modulo/sezione AyPi, individuare la vista esistente equivalente e riutilizzarne struttura, componenti, tipografia, spaziature, dimensioni, colori e interazioni. Le nuove sezioni di selezione devono usare lo stesso renderer della home (come Analisi), non una landing alternativa con schede o decorazioni personalizzate. I moduli operativi devono seguire i moduli di analisi/gestione già presenti. Confrontare visivamente nuova vista e riferimento in Electron nei due temi, a dimensione normale e minima; condividere soltanto palette o logo non basta. Non introdurre un nuovo linguaggio visivo per una funzione esistente.
+
 - Abbreviate millions as `M` or `Mln`, never `Mio`, across modules. Preserve numeric values and full precision in tables, tooltips and exports.
 
 - Every AyPi wordmark uses the shared geometry in `utilities/aypi-module-brand.css`: Ay, Pi, ellipse/halo and diagonal slash. Retain all four parts in headers and logins; keep the host theme palette and intended size. Audit all existing wordmark variants when changing branding (`tools/test-aypi-brand-ui.cjs`).

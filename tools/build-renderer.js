@@ -129,7 +129,7 @@ async function buildRenderer() {
   // which already exist on window. Required submodules retain CommonJS output.
   const moduleEntries = rendererModuleFolders(rendererRoot).map(folder => path.join(folder, "index.ts"));
   const isolatedEntries = entryPoints.filter(file =>
-    ["analysis-filter-bootstrap.ts", "registrazioni-progettazione-scripts.ts", "registrazioni-progetti-speciali-scripts.ts"].includes(path.basename(file)) || moduleEntries.includes(file));
+    ["analysis-filter-bootstrap.ts", "registrazioni-progettazione-scripts.ts", "registrazioni-progetti-speciali-scripts.ts", "quality-instruction.ts"].includes(path.basename(file)) || moduleEntries.includes(file));
   await esbuild.build({ ...options, entryPoints: entryPoints.filter(file => !isolatedEntries.includes(file)) });
   if (isolatedEntries.length) await esbuild.build({ ...options, entryPoints: isolatedEntries, format: "iife" });
 }
