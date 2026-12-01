@@ -1,0 +1,10 @@
+body.aypi-operations dialog.aypi-discard-dialog {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+}
+body.aypi-operations dialog.aypi-discard-dialog form { display: block; }
+body.aypi-operations dialog.aypi-discard-dialog .dialog-heading { padding: 20px 22px 14px; }
+body.aypi-operations dialog.aypi-discard-dialog h2 { margin: 0 0 10px; font-size: 18px; }
+body.aypi-operations dialog.aypi-discard-dialog p { margin: 0; font-size: 12px; line-height: 1.5; }
+body.aypi-operations dialog.aypi-discard-dialog .dialog-actions { margin: 0; padding: 12px 22px; }

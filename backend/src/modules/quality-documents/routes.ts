@@ -2,11 +2,20 @@ import type { Router } from "../../shared/http/router";
 import { getRequestActor } from "../../shared/http/context";
 import { readJsonBody } from "../../shared/http/request";
 import { sendJson } from "../../shared/http/response";
-import { listQualityDocuments, qualityHistory, saveQualityDocument, importQualityDocuments, qualityFooter, loadQualityDocument, loadQualityInstruction } from "./service";
+import { listQualityDocuments, qualityHistory, saveQualityDocument, correctQualityDocument, importQualityDocuments, qualityFooter, loadQualityDocument, loadQualityInstruction } from "./service";
 import { instructionPrintHtml } from "./content";
+import { createHash, timingSafeEqual } from "crypto";
+import { unauthorized } from "../../shared/http/errors";
 export function registerQualityDocumentsRoutes(router: Router) {
     const actor = (req: any) => req.headers["x-aypi-actor-encoding"] === "uri" ? decodeURIComponent(getRequestActor(req)) : getRequestActor(req);
     const base = "/api/quality-documents";
+    const requireAdmin=(req:any)=>{
+        const password=req.headers["x-aypi-quality-admin-password"];
+        const digest=(value:string)=>createHash("sha256").update(value).digest();
+        if(typeof password!=="string" || !timingSafeEqual(digest(password),digest(process.env.AYPI_WORKSTATIONS_ADMIN_PASSWORD || "AGPress")))throw unauthorized("Password amministratore non valida.");
+    };
+    router.register("POST",base+"/admin-auth",async(req,res)=>{requireAdmin(req);sendJson(res,200,{ok:true});});
+    router.register("POST",base+"/corrections",async(req,res)=>{requireAdmin(req);const body:any=await readJsonBody(req);sendJson(res,200,{item:correctQualityDocument(body?.item,actor(req))});});
     router.register("GET",base,async (_req,res) => sendJson(res,200,{items:listQualityDocuments()}));
     router.register("GET",base+"/history/:id",async (_req,res,p) => sendJson(res,200,{items:qualityHistory(p.id)}));
     router.register("GET",base+"/footer/:code",async (_req,res,p) => sendJson(res,200,{item:qualityFooter(p.code)}));

@@ -1,4 +1,5 @@
 import "./modules/stdio-errors";
+import { installWindowDialogFocusRecovery } from "./modules/dialog-focus-recovery";
 import { installStationLaunchGuards } from "./modules/workstations";
 import {
     app,
@@ -367,6 +368,7 @@ app.whenReady().then(() => {
 
 app.on("browser-window-created", (_event, win) => {
     if (!win || !win.webContents) return;
+    installWindowDialogFocusRecovery(win);
     applyInterfaceIconToWindow(win);
     const focusWindowContents = () => {
         if (win.isDestroyed() || win.webContents.isDestroyed()) return;

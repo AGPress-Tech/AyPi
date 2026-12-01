@@ -8,24 +8,25 @@ import { registerLoginPreferencesIpc } from "../login-preferences";
 import { registeredModuleDestinations, openRegisteredModule } from "../analysis-navigation";
 import { registerQualityInstructions } from "./instructions";
 import fs from "fs";
+import { installUnsavedWindowClose } from "../file-manager/unsaved-window-close";
 export function registerQualityDocumentsIpc(main: BrowserWindow, icon: () => string, openMeasurement: () => unknown) {
     registerLoginPreferencesIpc();
     const instructions=registerQualityInstructions(main,icon);
-    let window: BrowserWindow | null = null, actor = "", employees: string[] = [], pending: any[] = [];
+    let window: BrowserWindow | null = null, actor = "", adminCredential = "", employees: string[] = [], pending: any[] = [];
     const owns = (e: any) => window && !window.isDestroyed() && e.sender === window.webContents;
     const result = async (fn: () => Promise<any>) => { try { return {ok:true,...await fn()}; } catch(error) { return {ok:false,error:(error as Error).message}; } };
-    const request = (suffix="", options:any={}) => requestAypiBackend("/api/quality-documents"+suffix,{...options,headers:{"x-aypi-actor":encodeURIComponent(actor),"x-aypi-user":encodeURIComponent(actor),"x-aypi-actor-encoding":"uri","x-aypi-role":"employee"}});
+    const request = (suffix="", options:any={}) => requestAypiBackend("/api/quality-documents"+suffix,{...options,headers:{...options.headers,"x-aypi-actor":encodeURIComponent(actor),"x-aypi-user":encodeURIComponent(actor),"x-aypi-actor-encoding":"uri","x-aypi-role":"employee"}});
     async function open() {
         const theme = /[?&]theme=bluearchive(?:&|$)/.test(main.webContents.getURL()) ? "bluearchive" : "standard";
         if(window && !window.isDestroyed()) { setEngineeringWindowTheme(window,theme); if(window.isMinimized())window.restore(); window.maximize(); window.show(); window.focus(); return window; }
-        actor=""; pending=[];
+        actor=""; adminCredential=""; pending=[];
         const win=new BrowserWindow({width:1520,height:960,minWidth:1000,minHeight:680,show:false,title:"AyPi · Gestione Modulistica",icon:icon(),webPreferences:{nodeIntegration:true,contextIsolation:false}});
         window=win; win.setMenu(null);
         win.once("ready-to-show",()=>{if(!win.isDestroyed()){win.maximize();win.show();}});
-        win.on("closed",()=>{window=null;actor="";pending=[];});
+        win.on("closed",()=>{window=null;actor="";adminCredential="";instructions.revokeCorrections();pending=[];});
         win.webContents.setWindowOpenHandler(()=>({action:"deny"}));
         win.webContents.on("will-navigate",e=>e.preventDefault());
-        win.webContents.on("will-prevent-unload",e=>{if(dialog.showMessageBoxSync(win,{type:"question",buttons:["Scarta modifiche","Annulla"],defaultId:1,cancelId:1,message:"Chiudere e scartare le modifiche non salvate?"})===0)e.preventDefault();});
+        installUnsavedWindowClose(win,"Chiudere e scartare le modifiche non salvate?");
         await win.loadFile(path.join(__dirname,"..","..","pages","quality-documents.html"),{query:{theme}});
         return win;
     }
@@ -39,10 +40,16 @@ export function registerQualityDocumentsIpc(main: BrowserWindow, icon: () => str
         if(p?.action==="employees") { const data=await requestAypiBackend("/api/measurement-instruments/employees"); employees=Object.values(data.groups || {}).flat() as string[]; return {groups:data.groups || {}}; }
         if(p?.action==="login") { const name=employees.find(name=>name===p.name); if(!name)throw Error("Selezionare un operatore dall’elenco."); actor=name; return {actor,...await request(),modules:registeredModuleDestinations()}; }
         if(!actor)throw Error("Selezionare un operatore.");
+        if(p?.action==="admin-login"){
+            if(typeof p.password!=="string" || !p.password)throw Error("Inserire la password amministratore.");
+            try {await request("/admin-auth",{method:"POST",headers:{"x-aypi-quality-admin-password":p.password}});}catch(error){const message=(error as Error).message;if(message.includes("(401)"))throw Error("Password amministratore non valida.");if(message.includes("(404)"))throw Error("Aggiornare il backend AyPi per abilitare le correzioni amministrative.");throw error;}adminCredential=p.password;return {admin:true};
+        }
+        if(p?.action==="admin-exit"){adminCredential="";instructions.revokeCorrections();return {admin:false};}
         if(p?.action==="list")return {...await request(),modules:registeredModuleDestinations()};
         if(p?.action==="history")return request("/history/"+encodeURIComponent(p.id));
         if(["save","archive","restore"].includes(p?.action)){
-            if(p.item?.destinationType==="module" && !registeredModuleDestinations().some(m=>m.id===p.item.destinationValue))throw Error("Modulo non registrato: indicarlo come modulo da creare.");
+            if(p.item?.destinationType==="module" && !registeredModuleDestinations().some(m=>m.id===p.item.destinationValue))throw Error("Selezionare un modulo interno registrato in AyPi.");
+            if(p.action==="save" && p.item?.id && adminCredential)return request("/corrections",{method:"POST",headers:{"x-aypi-quality-admin-password":adminCredential},body:{item:p.item}});
             return request("",{method:"POST",body:{action:p.action,item:p.item}});
         }
         if(p?.action==="browse-path"){
@@ -53,12 +60,12 @@ export function registerQualityDocumentsIpc(main: BrowserWindow, icon: () => str
             const data=await request("/items/"+encodeURIComponent(p.id)),item=data.item;
             if(item.archived)throw Error("Documento archiviato.");
             if(item.destinationType==="module")return openRegisteredModule(item.destinationValue);
-            if(item.destinationType==="instruction"){await instructions.open(item.id,actor);return {};}
+            if(item.destinationType==="instruction"){await instructions.open(item.id,actor,adminCredential);return {};}
             if(item.destinationType==="network"){
                 if(!/^\\\\[^\\/\s]+\\[^\\/]+/.test(item.destinationValue) || /[\x00-\x1f<>"|?*]/.test(item.destinationValue))throw Error("Percorso di rete non valido.");
                 await fs.promises.stat(item.destinationValue);const error=await shell.openPath(item.destinationValue);if(error)throw Error(error);return {};
             }
-            throw Error(item.destinationType==="planned"?"Il modulo deve ancora essere creato e registrato in AyPi.":"Nessun collegamento configurato per questo documento.");
+            throw Error("Nessun collegamento configurato per questo documento.");
         }
         if(p?.action==="preview-import") {
             let file=certificationWorkbook;

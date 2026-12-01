@@ -10,6 +10,8 @@ export type ProgrammerSnapshot = {
     configRev: number;
     pv: number[];
     outputs: number[];
+    segmentRemainingMs?: number | null;
+    programRemainingMs?: number | null;
 };
 const decode = (words: number[]) =>
     words
@@ -29,8 +31,25 @@ export async function readProgrammer(
     };
     const run = await read(14928, 32),
         names = await read(27302, 42),
-        revision = await read(4256, 1),
-        verify = await read(14928, 7);
+        revision = await read(4256, 1);
+    // HA030554, Programmer.Run: SegTimeLeft=14933, ProgTimeLeft=14935.
+    // Native time_t is uint32 milliseconds, independent of Modbus.TimeFormat
+    // and without the truncation/overflow of the scaled 16-bit registers.
+    let segmentRemainingMs: number | null = null,
+        programRemainingMs: number | null = null;
+    try {
+        const times = await read(32768 + 14933 * 2, 6);
+        const milliseconds = (offset: number) => {
+            const value = times[offset] * 65536 + times[offset + 1];
+            return Number.isInteger(value) && value >= 0 && value <= 1800000000
+                ? value : null;
+        };
+        segmentRemainingMs = milliseconds(0);
+        programRemainingMs = milliseconds(4);
+    } catch {
+        // A missing timing read must not stop existing event acquisition.
+    }
+    const verify = await read(14928, 7);
     if (![1, 2, 4].includes(run[0]) || run[1] < 1 || run[1] > 63)
         throw new Error("Stato programmatore non disponibile");
     if (
@@ -52,6 +71,8 @@ export async function readProgrammer(
         configRev: revision[0],
         pv: [run[28], run[29]],
         outputs: run.slice(18, 26),
+        segmentRemainingMs,
+        programRemainingMs,
     };
 }
 export class EventRecorder {

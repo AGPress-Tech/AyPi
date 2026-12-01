@@ -6,6 +6,8 @@ import { cleanInstructionHtml } from "./content";
 
 export const documentFields = ["code", "title", "category", "edition", "date", "issuedBy", "approvedBy", "notes", "source", "destinationType", "destinationValue", "instructionHtml"];
 export function withQualityDestination(item: any) {
+    // Historical records remain intact; the removed destination is no longer actionable.
+    if(item.destinationType === "planned") return {...item,destinationType:"none",destinationValue:"",instructionHtml:cleanInstructionHtml(item.instructionHtml)};
     const defaults: Record<string, [string,string]> = {"M02-6":["module","maintenance"],"M03-6":["module","maintenance"],"M08-7":["module","processing-cycles"],"IL54-7":["instruction",""]};
     const fallback=defaults[item.code] || ["none",""];
     return {...item,destinationType:item.destinationType || fallback[0],destinationValue:item.destinationType?item.destinationValue || "":fallback[1],instructionHtml:cleanInstructionHtml(item.instructionHtml)};
@@ -29,13 +31,13 @@ export function qualityHistory(id: string) {
 }
 function normalize(input: any) {
     if (!input || typeof input !== "object") throw badRequest("Documento non valido.");
+    if(input.destinationType === "planned") throw badRequest("Tipo di collegamento non valido.");
     const next: any = Object.fromEntries(documentFields.map(key => [key, key === "instructionHtml" ? cleanInstructionHtml(input[key]) : clean(input[key])]));
     next.code = next.code.toUpperCase().replace(/\s+/g, "");
     Object.assign(next,withQualityDestination({...next,destinationType:input.destinationType}));
-    if (!["none","network","module","instruction","planned"].includes(next.destinationType)) throw badRequest("Tipo di collegamento non valido.");
+    if (!["none","network","module","instruction"].includes(next.destinationType)) throw badRequest("Tipo di collegamento non valido.");
     if (next.destinationType === "network" && (!/^\\\\[^\\/\s]+\\[^\\/]+/.test(next.destinationValue) || /[\x00-\x1f<>"|?*]/.test(next.destinationValue))) throw badRequest("Inserire un percorso di rete UNC valido (\\\\server\\cartella\\file).");
     if (next.destinationType === "module" && !/^[a-z][a-z0-9-]{0,79}$/.test(next.destinationValue)) throw badRequest("Selezionare un modulo interno valido.");
-    if (next.destinationType === "planned" && !next.destinationValue) throw badRequest("Indicare il nome del modulo da creare.");
     if (["none","instruction"].includes(next.destinationType)) next.destinationValue="";
     if (!next.code || !next.title || !next.category) throw badRequest("Codice, denominazione e tipologia sono obbligatori.");
     if (next.date && (!/^\d{4}-\d{2}-\d{2}$/.test(next.date) || !Number.isFinite(Date.parse(next.date)) || new Date(next.date).toISOString().slice(0,10) !== next.date)) throw badRequest("Data di emissione non valida.");
@@ -45,24 +47,25 @@ function actorName(actor: string) {
     if (!actor?.trim() || ["unknown", "guest"].includes(actor)) throw badRequest("Selezionare un operatore.");
     return actor.trim();
 }
-function write(input: any, actor: string, action: string) {
+function write(input: any, actor: string, action: string, correction = false) {
     if (!input || typeof input !== "object" || Array.isArray(input)) throw badRequest("Documento non valido.");
     const db = getSqliteDatabase(), id = clean(input.id) || crypto.randomUUID();
     const previous = listQualityDocuments().find(item => item.id === id);
     if (input.id && !previous) throw notFound("Documento non trovato.");
+    if (correction && !previous) throw badRequest("Le correzioni amministrative riguardano documenti già esistenti.");
     if (!previous && ["archive", "restore"].includes(action)) throw badRequest("Selezionare un documento esistente.");
     if (previous && previous.revision !== input.revision) throw new HttpError(409,"Documento modificato da un altro operatore. Aggiornare i dati prima di riprovare.");
     if (previous?.archived && action !== "restore") throw badRequest("Il documento è archiviato.");
     if (previous && !previous.archived && action === "restore") throw badRequest("Il documento è già attivo.");
     const description = clean(input.description), reason = clean(input.reason);
-    if (!description || !reason) throw badRequest("Descrivere cosa è cambiato e perché.");
+    if (!correction && (!description || !reason)) throw badRequest("Descrivere cosa è cambiato e perché.");
     const value = action === "archive" || action === "restore" ? Object.fromEntries(documentFields.map(k => [k, previous[k]])) : normalize({...previous,...input});
-    if (previous && value.code !== previous.code) throw badRequest("Il codice identifica il documento e non può essere cambiato.");
-    if (!previous && action !== "import" && listQualityDocuments().some(item => item.code === value.code && item.title === value.title)) throw badRequest("Documento già presente.");
+    if (previous && value.code !== previous.code && !correction) throw badRequest("Il codice identifica il documento e non può essere cambiato.");
+    if (((!previous && action !== "import") || correction) && listQualityDocuments().some(item => item.id !== id && item.code === value.code && item.title === value.title)) throw badRequest("Documento già presente.");
     const now = new Date().toISOString();
     const next = {...value, id, revision: (previous?.revision || 0) + 1, archived: action === "archive", updatedAt: now, updatedBy: actor};
     db.exec("INSERT INTO quality_documents(id,revision,payload_json) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,payload_json=excluded.payload_json", [id,next.revision,JSON.stringify(next)]);
-    db.exec("INSERT INTO quality_document_audit(document_id,payload_json) VALUES(?,?)", [id,JSON.stringify({action,actor,at:now,description,reason,before:previous || null,after:next})]);
+    if (!correction) db.exec("INSERT INTO quality_document_audit(document_id,payload_json) VALUES(?,?)", [id,JSON.stringify({action,actor,at:now,description,reason,before:previous || null,after:next})]);
     return next;
 }
 export function saveQualityDocument(input: any, actor: string, action = "save") {
@@ -70,6 +73,11 @@ export function saveQualityDocument(input: any, actor: string, action = "save") 
     if (!["save","archive","restore"].includes(action)) throw badRequest("Operazione non valida.");
     schema(); ensureAgpressDailyBackup("auto",30);
     return runSqliteTransaction(() => write(input,actor,action));
+}
+/** Called only by the password-protected correction endpoint. Existing history is untouched. */
+export function correctQualityDocument(input: any, actor: string) {
+    actor = actorName(actor); schema(); ensureAgpressDailyBackup("auto",30);
+    return runSqliteTransaction(() => write(input,actor,"save",true));
 }
 export function importQualityDocuments(input: any, actor: string) {
     actor = actorName(actor); schema();

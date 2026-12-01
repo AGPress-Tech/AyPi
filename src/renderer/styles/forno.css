@@ -1478,6 +1478,43 @@ dialog.compact-dialog.program-detail {
   flex-shrink: 0;
 }
 
+.topbar,
+.topbar-actions {
+  flex-wrap: wrap;
+}
+
+.live-program {
+  width: 260px;
+  max-width: 100%;
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.live-program>strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.live-program>div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.live-program>div>span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.live-program>div>strong {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .live-channels>.eyebrow {
   font-size: 9px;
   letter-spacing: 1px;
@@ -1627,20 +1664,24 @@ dialog.compact-dialog.program-detail {
   }
 
   .live-channels {
-    padding-inline: 9px;
+    padding-inline: 8px;
   }
 
   .live-channel-values {
-    gap: 9px;
+    gap: 6px;
   }
 
   .live-channel {
-    min-width: 64px;
+    min-width: 54px;
   }
 
   .live-channel strong,
   .live-channel #temperature {
-    font-size: 19px;
+    font-size: 17px;
+  }
+
+  .live-program {
+    width: 200px;
   }
 
   .topbar h1 {
