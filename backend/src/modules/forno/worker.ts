@@ -155,9 +155,11 @@ async function main() {
         try {
             const snapshot = await readProgrammer(eventReader);
             recorder.accept(Date.now(), snapshot);
+            state.programmer = { ...snapshot, timestampMs: Date.now() };
             state.events.lastReadMs = Date.now();
             state.events.error = "";
         } catch (error) {
+            state.programmer = null;
             if ((error as any).code !== "EVENT_TRANSITION") {
                 state.events.error = String((error as Error).message || error);
                 try {

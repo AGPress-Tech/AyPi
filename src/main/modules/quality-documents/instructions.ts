@@ -1,25 +1,26 @@
-import { BrowserWindow, ipcMain, dialog, shell } from "electron";
+import { BrowserWindow, ipcMain, shell } from "electron";
 import path from "path";
 import { requestAypiBackend } from "../file-manager/backend-client";
 import { canAccessStationEntry } from "../workstations";
 import { setEngineeringWindowTheme } from "../file-manager/themed-window";
 import { createAttrezzaggioPreviewPdf } from "../file-manager/attrezzaggio-pdf-preview-ipc";
+import { installUnsavedWindowClose } from "../file-manager/unsaved-window-close";
 
 export function registerQualityInstructions(main: BrowserWindow,icon:()=>string) {
-    const windows=new Map<string,{window:BrowserWindow;actor:string;employees:string[]}>();
-    const request=(suffix:string,actor="",options:any={})=>requestAypiBackend("/api/quality-documents"+suffix,{...options,headers:{"x-aypi-actor":encodeURIComponent(actor),"x-aypi-user":encodeURIComponent(actor),"x-aypi-actor-encoding":"uri","x-aypi-role":"employee"}});
-    async function open(id:string,actor="") {
+    const windows=new Map<string,{window:BrowserWindow;actor:string;employees:string[];adminCredential:string}>();
+    const request=(suffix:string,actor="",options:any={})=>requestAypiBackend("/api/quality-documents"+suffix,{...options,headers:{...options.headers,"x-aypi-actor":encodeURIComponent(actor),"x-aypi-user":encodeURIComponent(actor),"x-aypi-actor-encoding":"uri","x-aypi-role":"employee"}});
+    async function open(id:string,actor="",adminCredential="") {
         const theme=/[?&]theme=bluearchive(?:&|$)/.test(main.webContents.getURL())?"bluearchive":"standard";
         const existing=windows.get(id);
-        if(existing && !existing.window.isDestroyed()) {setEngineeringWindowTheme(existing.window,theme);if(existing.window.isMinimized())existing.window.restore();existing.window.maximize();existing.window.show();existing.window.focus();return existing.window;}
+        if(existing && !existing.window.isDestroyed()) {if(adminCredential){existing.adminCredential=adminCredential;if(actor)existing.actor=actor;existing.window.webContents.send("quality-correction-mode",true);}setEngineeringWindowTheme(existing.window,theme);if(existing.window.isMinimized())existing.window.restore();existing.window.maximize();existing.window.show();existing.window.focus();return existing.window;}
         const data=await request("/items/"+encodeURIComponent(id));
         if(data.item?.archived || data.item?.destinationType!=="instruction")throw Error("Documento non disponibile come istruzione scritta.");
         const opened=windows.get(id);if(opened && !opened.window.isDestroyed()){opened.window.show();opened.window.focus();return opened.window;}
         const win=new BrowserWindow({width:1520,height:960,minWidth:1000,minHeight:680,show:false,title:`AyPi · ${data.item.code} · ${data.item.title}`,icon:icon(),webPreferences:{nodeIntegration:true,contextIsolation:false}});
-        windows.set(id,{window:win,actor,employees:[]});win.setMenu(null);
+        windows.set(id,{window:win,actor,employees:[],adminCredential});win.setMenu(null);
         win.once("ready-to-show",()=>{if(!win.isDestroyed()){win.maximize();win.show();}});
         win.on("closed",()=>windows.delete(id));win.webContents.setWindowOpenHandler(()=>({action:"deny"}));win.webContents.on("will-navigate",e=>e.preventDefault());
-        win.webContents.on("will-prevent-unload",e=>{if(dialog.showMessageBoxSync(win,{type:"question",buttons:["Scarta modifiche","Annulla"],defaultId:1,cancelId:1,message:"Chiudere l’istruzione e scartare le modifiche non salvate?"})===0)e.preventDefault();});
+        installUnsavedWindowClose(win,"Chiudere l’istruzione e scartare le modifiche non salvate?");
         await win.loadFile(path.join(__dirname,"..","..","pages","quality-instruction.html"),{query:{theme,id}});return win;
     }
     ipcMain.handle("quality-open-instruction",async(e,code)=>{
@@ -34,7 +35,7 @@ export function registerQualityInstructions(main: BrowserWindow,icon:()=>string)
         if(!entry)return {ok:false,error:"Finestra non autorizzata."};
         const [id,state]=entry;
         try {
-            if(p?.action==="load")return {ok:true,...await request("/items/"+encodeURIComponent(id)) ,actor:state.actor,canEdit:canAccessStationEntry("quality-register")};
+            if(p?.action==="load")return {ok:true,...await request("/items/"+encodeURIComponent(id)) ,actor:state.actor,canEdit:canAccessStationEntry("quality-register"),admin:!!state.adminCredential};
             if(p?.action==="close"){state.window.close();return {ok:true};}
             if(p?.action==="history")return {ok:true,...await request("/history/"+encodeURIComponent(id))};
             if(p?.action==="print"){
@@ -48,10 +49,15 @@ export function registerQualityInstructions(main: BrowserWindow,icon:()=>string)
             if(!state.actor)throw Error("Selezionare un dipendente per modificare l’istruzione.");
             if(["save","archive"].includes(p?.action)){
                 if(p.item?.id!==id)throw Error("Documento non valido.");
-                const data=await request("",state.actor,{method:"POST",body:{action:p.action,item:{...p.item,destinationType:"instruction",destinationValue:""}}});return {ok:true,...data};
+                const item={...p.item,destinationType:"instruction",destinationValue:""};
+                const data=p.action==="save" && state.adminCredential
+                    ? await request("/corrections",state.actor,{method:"POST",headers:{"x-aypi-quality-admin-password":state.adminCredential},body:{item}})
+                    : await request("",state.actor,{method:"POST",body:{action:p.action,item}});
+                return {ok:true,...data};
             }
             throw Error("Operazione non valida.");
         } catch(error){return {ok:false,error:(error as Error).message};}
     });
-    return {open};
+    function revokeCorrections(){for(const state of windows.values()){state.adminCredential="";if(!state.window.isDestroyed())state.window.webContents.send("quality-correction-mode",false);}}
+    return {open,revokeCorrections};
 }

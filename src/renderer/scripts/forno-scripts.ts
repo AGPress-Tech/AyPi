@@ -15,6 +15,7 @@ import type { SelectorPhases } from "./forno/selector-point";
 import { createChartReveal } from "./forno/chart-reveal";
 import { channelAverage } from "./forno/channel-average";
 import { appendLiveFrame, type LiveFrame } from "./forno/live-series";
+import { renderLiveProgram } from "./forno/live-program";
 import {
     DEFAULT_VIEW_SETTINGS,
     normalizeViewSettings,
@@ -77,6 +78,17 @@ const live = element<HTMLInputElement>("live");
 const statusElement = element("status");
 const collectorStatus = element("collector-status");
 let backendState: any = null;
+let liveProgramExpiry: ReturnType<typeof setTimeout>;
+function updateLiveProgram(state: any) {
+    clearTimeout(liveProgramExpiry);
+    const now = state?.serverTimeMs || Date.now() + clockOffset;
+    const value = state?.enabled && state?.events?.running && !state?.events?.error
+        ? state.programmer : null;
+    renderLiveProgram(element("live-program"), value, now);
+    if (value) liveProgramExpiry = setTimeout(() =>
+        renderLiveProgram(element("live-program"), null, Date.now()),
+        Math.max(0, 5000 - (now - value.timestampMs)));
+}
 const canvas = element<HTMLCanvasElement>("chart");
 const report = element<HTMLDialogElement>("report");
 const optionsDialog = element<HTMLDialogElement>("options-dialog");
@@ -273,7 +285,6 @@ let pendingPrefetch = false,
 let coverage: { from: number; to: number; interval: number } | null = null;
 let revision = 0;
 let disposed = false;
-let lastStatusCheck = 0;
 let interactions: ReturnType<typeof attachChartInteractions> | undefined;
 let continuous: ReturnType<typeof setupContinuousTooltip> | undefined;
 let annotations: ReturnType<typeof setupAnnotations> | undefined;
@@ -1371,6 +1382,7 @@ async function checkStatus() {
     try {
         const s = await ipcRenderer.invoke("forno-status");
         backendState = s;
+        updateLiveProgram(s);
         updateChannelCards();
         const badQuality =
             s.lastSample &&
@@ -1453,6 +1465,7 @@ async function checkStatus() {
             statusElement.textContent =
                 s.error || "Acquisizione forno non attiva";
     } catch (error) {
+        updateLiveProgram(null);
         statusElement.textContent = String(error);
         setModuleState("offline", "Backend non raggiungibile");
         collectorStatus.textContent =
@@ -1481,10 +1494,6 @@ async function tick() {
         else applyStreamFrames();
     }
     const mobile = document.documentElement.dataset.platform === "android";
-    if (Date.now() - lastStatusCheck > (mobile ? 1000 : 10000)) {
-        lastStatusCheck = Date.now();
-        await checkStatus();
-    }
     if (!disposed)
         setTimeout(
             tick,
@@ -1493,8 +1502,15 @@ async function tick() {
                 : Math.max(1000, Math.min(5000, Number(resolution.value))),
         );
 }
+// Poll independently of chart resolution, history requests and the Follow live toggle.
+async function pollStatus() {
+    if (disposed) return;
+    if (!document.hidden) await checkStatus();
+    if (!disposed) setTimeout(pollStatus, 1000);
+}
 window.addEventListener("beforeunload", () => {
     disposed = true;
+    clearTimeout(liveProgramExpiry);
     ipcRenderer.send("forno-live-stop");
     ipcRenderer.removeListener("forno-live-frame", receiveLive);
     ipcRenderer.removeListener("forno-live-state", receiveLiveState);
@@ -1508,6 +1524,7 @@ window.addEventListener("beforeunload", () => {
 void (async () => {
     await loadPreferences();
     await checkStatus();
+    if (!disposed) setTimeout(pollStatus, 1000);
     showRange();
     await refresh(true);
     void ipcRenderer.invoke("forno-live-start").catch(() => {});
