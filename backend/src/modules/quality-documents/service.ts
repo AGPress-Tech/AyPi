@@ -6,8 +6,14 @@ import { cleanInstructionHtml } from "./content";
 import { normalizeQualityPageLayout } from "./page-layout-model";
 
 function cleanPageLayout(value:any){try{return normalizeQualityPageLayout(value);}catch(error){throw badRequest((error as Error).message);}}
-export const documentFields = ["code", "title", "category", "edition", "date", "issuedBy", "approvedBy", "notes", "source", "destinationType", "destinationValue", "instructionHtml", "pageLayout"];
+export const documentFields = ["code", "title", "category", "edition", "date", "issuedBy", "approvedBy", "inUse", "notes", "source", "destinationType", "destinationValue", "instructionHtml", "pageLayout"];
+function cleanInUse(value: any): boolean {
+    if (value === undefined) return true;
+    if (typeof value !== "boolean") throw badRequest("Lo stato In uso deve essere una spunta valida.");
+    return value;
+}
 export function withQualityDestination(item: any) {
+    item = {...item, inUse: cleanInUse(item.inUse)};
     // Historical records remain intact; the removed destination is no longer actionable.
     if(item.destinationType === "planned") return {...item,destinationType:"none",destinationValue:"",instructionHtml:cleanInstructionHtml(item.instructionHtml),pageLayout:cleanPageLayout(item.pageLayout)};
     const defaults: Record<string, [string,string]> = {"M02-6":["module","maintenance"],"M03-6":["module","maintenance"],"M08-7":["module","processing-cycles"],"IL54-7":["instruction",""]};
@@ -34,7 +40,7 @@ export function qualityHistory(id: string) {
 function normalize(input: any) {
     if (!input || typeof input !== "object") throw badRequest("Documento non valido.");
     if(input.destinationType === "planned") throw badRequest("Tipo di collegamento non valido.");
-    const next: any = Object.fromEntries(documentFields.map(key => [key, key === "instructionHtml" ? cleanInstructionHtml(input[key]) : key === "pageLayout" ? cleanPageLayout(input[key]) : clean(input[key])]));
+    const next: any = Object.fromEntries(documentFields.map(key => [key, key === "inUse" ? cleanInUse(input[key]) : key === "instructionHtml" ? cleanInstructionHtml(input[key]) : key === "pageLayout" ? cleanPageLayout(input[key]) : clean(input[key])]));
     next.code = next.code.toUpperCase().replace(/\s+/g, "");
     Object.assign(next,withQualityDestination({...next,destinationType:input.destinationType}));
     if (!["none","network","module","instruction"].includes(next.destinationType)) throw badRequest("Tipo di collegamento non valido.");
@@ -60,7 +66,6 @@ function write(input: any, actor: string, action: string, correction = false) {
     if (previous?.archived && action !== "restore") throw badRequest("Il documento è archiviato.");
     if (previous && !previous.archived && action === "restore") throw badRequest("Il documento è già attivo.");
     const description = clean(input.description), reason = clean(input.reason);
-    if (!correction && (!description || !reason)) throw badRequest("Descrivere cosa è cambiato e perché.");
     const value = action === "archive" || action === "restore" ? Object.fromEntries(documentFields.map(k => [k, previous[k]])) : normalize({...previous,...input});
     if (previous && value.code !== previous.code && !correction) throw badRequest("Il codice identifica il documento e non può essere cambiato.");
     if (((!previous && action !== "import") || correction) && listQualityDocuments().some(item => item.id !== id && item.code === value.code && item.title === value.title)) throw badRequest("Documento già presente.");

@@ -2,6 +2,7 @@ import sanitizeHtml from "./html-runtime";
 import { badRequest } from "../../shared/http/errors";
 import { certifiedFooterCss,certifiedFooterHtml,defaultFooterSettings,validDocumentImage,type FooterSettings } from "./footer-model";
 import { qualityPageFlowCss,qualityPageLayoutStyle } from "./page-layout-model";
+import { qualityDocumentHeadingContent } from "./heading-model";
 
 export function cleanInstructionHtml(value: unknown) {
     if (value == null) return "";
@@ -23,7 +24,6 @@ export function cleanInstructionHtml(value: unknown) {
         disallowedTagsMode: "discard",
     });
 }
-const escape = (value: unknown) => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]!);
 export function instructionPrintHtml(item: any,settings:FooterSettings=defaultFooterSettings) {
     const html=cleanInstructionHtml(item.instructionHtml);
     return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><style>
@@ -31,5 +31,5 @@ export function instructionPrintHtml(item: any,settings:FooterSettings=defaultFo
     ${certifiedFooterCss}
     ${qualityPageFlowCss}
     body{width:calc(210mm - var(--quality-margin-left,16mm) - var(--quality-margin-right,16mm))}.certified-footer{margin-top:8mm}@media print{.certified-footer{display:none}}
-    </style></head><body style="${qualityPageLayoutStyle(item.pageLayout)}"><div class="quality-document-flow" data-quality-flow><header class="quality-document-heading"><p>${escape(item.code)}</p><h1 class="document-title">${escape(item.title)}</h1></header><main data-quality-body>${html}</main></div>${certifiedFooterHtml(item,settings)}</body></html>`;
+    </style></head><body style="${qualityPageLayoutStyle(item.pageLayout)}"><div class="quality-document-flow" data-quality-flow><header class="quality-document-heading">${qualityDocumentHeadingContent(item,settings)}</header><main data-quality-body>${html}</main></div>${certifiedFooterHtml(item,settings)}</body></html>`;
 }

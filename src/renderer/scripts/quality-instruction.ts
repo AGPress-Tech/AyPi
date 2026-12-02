@@ -1,3 +1,4 @@
+import { renderQualityDocumentHistory } from "../modules/quality-document-history";
 import { defaultQualityPageLayout,normalizeQualityPageLayout } from "../../../backend/src/modules/quality-documents/page-layout-model";
 import { createQualityRichEditor } from "../modules/quality-rich-editor";
 import { createQualityPagedView } from "../modules/quality-paged-view";
@@ -57,7 +58,7 @@ function showSave(action="save"){
     for(const input of $("saveForm").querySelectorAll("[name]"))input.value=item[input.name] || "";
     syncCorrectionFields();saveBaseline=JSON.stringify(saveFields());$("saveError").textContent="";$("saveDialog").showModal();
 }
-function syncCorrectionFields(){const correction=admin && operation==="save";for(const name of ["description","reason"]){const field=$("saveForm").querySelector(`[name="${name}"]`);field.required=!correction;field.closest("label").hidden=correction;}$("instructionCorrection").hidden=!correction;$("confirmSave").textContent=correction?"Salva correzione":"Salva e registra nello storico";}
+function syncCorrectionFields(){const correction=admin && operation==="save";for(const name of ["description","reason"]){const field=$("saveForm").querySelector(`[name="${name}"]`);field.required=false;field.closest("label").hidden=correction;}$("instructionCorrection").hidden=!correction;$("confirmSave").textContent=correction?"Salva correzione":"Salva e registra nello storico";}
 ipc.on("quality-correction-mode",(_e:any,enabled:boolean)=>{admin=enabled;syncCorrectionFields();$("status").textContent=enabled?"Modalità correzione amministrativa: salvataggi senza nuove voci nello storico.":"Modalità ordinaria ripristinata: i salvataggi vengono registrati nello storico.";});
 $("saveForm").addEventListener("input",renderFooter);$("saveDialog").addEventListener("close",renderFooter);
 $("save").onclick=()=>showSave();$("saveCancel").onclick=()=>$("saveDialog").close();
@@ -70,13 +71,10 @@ $("saveForm").onsubmit=(e:Event)=>{e.preventDefault();void work(async()=>{
 $("cancel").onclick=()=>void work(async()=>{if(dirty()&&!await confirmDiscardChanges())return;editing=false;editor.setEditable(false);await load();});
 $("print").onclick=()=>void work(async()=>{await api("print");});
 $("close").onclick=()=>void api("close");
-$("history").onclick=()=>void work(async()=>{const r=await api("history");$("historyBody").innerHTML=r.items.map((entry:any)=>`<article class="history-entry"><h3>Versione ${entry.after.revision} · ${esc(entry.actor)} · ${esc(new Date(entry.at).toLocaleString("it-IT",{timeZone:"Europe/Rome"}))}</h3><p><strong>Cosa:</strong> ${esc(entry.description)}<br><strong>Perché:</strong> ${esc(entry.reason)}</p><p>Edizione ${esc(entry.after.edition)}</p><details><summary>Leggi il testo di questa versione</summary><div class="instruction-paper" data-history-version="${entry.after.revision}"></div></details></article>`).join("");
-    for(let index=0;index<r.items.length;index++){const host=$("historyBody").querySelector(`[data-history-version="${r.items[index].after.revision}"]`);const historyEditor=createQualityRichEditor(host,document.createElement("div"),()=>{});historyEditor.commands.setContent(r.items[index].after.instructionHtml || "<p></p>");historicalEditors.push(historyEditor);}
-    $("historyDialog").showModal();
-});
+let disposeHistory:()=>void=()=>{};
+$("history").onclick=()=>void work(async()=>{const r=await api("history");disposeHistory();disposeHistory=renderQualityDocumentHistory($("historyBody"),r.items);$("historyDialog").showModal();});
 ipc.on("quality-footer-changed",()=>{void api("footer-settings").then(r=>{footerSettings=r.settings;renderFooter();}).catch(error=>$("status").textContent=error.message);});
-const historicalEditors:ReturnType<typeof createQualityRichEditor>[]=[];
-$("historyClose").onclick=()=>$("historyDialog").close();$("historyDialog").addEventListener("close",()=>{for(const e of historicalEditors)e.destroy();historicalEditors.length=0;});
+$("historyClose").onclick=()=>$("historyDialog").close();$("historyDialog").addEventListener("close",()=>{disposeHistory();disposeHistory=()=>{};$("historyBody").replaceChildren();});
 window.addEventListener("beforeunload",e=>{if(dirty()){e.preventDefault();e.returnValue=false;}});
 document.addEventListener("keydown",e=>{
     if(!(e.ctrlKey||e.metaKey)||e.altKey||document.querySelector("dialog[open]"))return;

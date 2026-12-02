@@ -4,6 +4,7 @@ import {Decoration,DecorationSet} from '@tiptap/pm/view';
 import {measureQualityPages,qualityGapElement} from '../../main/modules/quality-documents/page-layout';
 import {qualityPageFlowCss,normalizeQualityPageLayout} from '../../../backend/src/modules/quality-documents/page-layout-model';
 import {qualityDocumentFooterHtml,type QualityDocumentFooter,type FooterSettings} from './quality-document-footer';
+import {qualityDocumentHeadingContent} from '../../../backend/src/modules/quality-documents/heading-model';
 
 /** Page chrome and pagination widgets are view state; they never enter the saved document. */
 export function createQualityPagedView(editor:Editor,canvas:HTMLElement){
@@ -77,7 +78,7 @@ export function createQualityPagedView(editor:Editor,canvas:HTMLElement){
     const observer=new ResizeObserver(schedule);observer.observe(flow);canvas.addEventListener('load',schedule,true);canvas.addEventListener('compositionend',schedule);
     void document.fonts.ready.then(schedule);
     return {
-        update(next:QualityDocumentFooter&{title?:string},config:FooterSettings){item=next;settings=config;heading.querySelector('p')!.textContent=item.code;heading.querySelector('h1')!.textContent=item.title||'';applyGeometry();renderCards(Number(canvas.dataset.pageCount)||1);signature='';schedule();},
+        update(next:QualityDocumentFooter&{title?:string},config:FooterSettings){item=next;settings=config;const html=qualityDocumentHeadingContent(item,settings);if(heading.innerHTML!==html)heading.innerHTML=html;applyGeometry();renderCards(Number(canvas.dataset.pageCount)||1);signature='';schedule();},
         refresh:schedule,
     };
 }
