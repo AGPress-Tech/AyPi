@@ -9,13 +9,18 @@ main { padding-top: 14px; }
 #registry .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 10px 12px; background: white; border: 1px solid var(--ops-line); border-radius: 9px; }
 label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
 #registry .table-scroll { flex: 1; min-height: 0; max-height: none; overflow: auto; border: 1px solid var(--ops-line); border-radius: 9px; background: white; }
+/* Column geometry depends on the viewport, never on progressively loaded rows. */
+#documents { table-layout: fixed; width: 100%; min-width: 1600px; }
 #registry thead { position: sticky; top: 0; z-index: 3; background: var(--ops-soft); }
 #registry th { white-space: nowrap; }
 #registry th button { padding: 0; border: 0; border-radius: 0; background: transparent; font-weight: 600; }
-#registry td { white-space: normal; vertical-align: top; }
-#registry td:nth-child(2) { min-width: 220px; }
+#registry td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
 #registry td:first-child { white-space: nowrap; font-weight: 600; }
-#registry td:last-child { min-width: 190px; }
+#registry .usage-cell { text-align: center; vertical-align: middle; }
+#registry [data-usage], #fields input[name=inUse] { width: 16px; height: 16px; min-height: 16px; margin: 0; padding: 0; accent-color: var(--ops-accent); cursor: pointer; }
+#registry [data-usage]:disabled { cursor: default; }
+#registry .notes-cell { white-space: pre-wrap; }
+#fields .usage-toggle { flex-direction: row; align-items: center; gap: 8px; align-self: end; min-height: 34px; }
 #registry td button { margin: 2px; padding: 5px 7px; }
 #registry td button.document-link { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .badge { display: inline-block; padding: 3px 6px; font-size: 11px; border: 1px solid var(--ops-line); border-radius: 4px; }
