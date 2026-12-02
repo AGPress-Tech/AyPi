@@ -47,3 +47,14 @@ dialog:not(.aypi-login-dialog) .dialog-actions { justify-content: flex-end; flex
 #correctionNotice { margin: 0; padding: 8px 10px; border: 1px solid var(--ops-accent); background: var(--ops-soft); color: var(--ops-ink); font-size: 12px; }
 .history-entry table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .history-entry :is(th,td) { padding: 7px 9px; border-right: 1px solid var(--ops-line); border-bottom: 1px solid var(--ops-line); text-align: left; }
+/* Document settings reuse the operational AyPi dialog and field geometry. */
+#footerSettingsDialog{width:min(920px,calc(100vw - 48px));max-height:calc(100vh - 48px)}
+#footerSettingsDialog form{min-height:0;overflow:hidden}#footerSettingsDialog .footer-settings-scroll{overflow:auto;min-height:0;padding:5px;display:grid;gap:14px}
+#footerSettingsDialog .form-grid{overflow:visible;flex:none}#footerSettingsDialog .footer-settings-help{margin:0;color:var(--ops-muted);font-size:12px;line-height:1.5}
+#footerSettingsDialog .footer-logo-toggle{display:flex;flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:34px}#footerSettingsDialog input[type=checkbox]{width:16px;min-height:16px}
+.footer-column-fields{display:grid;grid-template-columns:1fr 110px;gap:10px;padding:12px 4px 4px}.footer-columns{border:1px solid var(--ops-line);padding:10px;border-radius:6px}.footer-columns summary{cursor:pointer;font-size:12px}.footer-columns p{font-size:11px;color:var(--ops-muted)}
+.footer-preview-label{font-size:11px;color:var(--ops-muted)}.footer-preview{background:#fff;padding:14px;border:1px solid var(--ops-line);overflow:auto}.footer-preview>.certified-footer{min-width:620px}
+#footerSettingsDialog .footer-settings-scroll{display:block}
+#footerSettingsDialog .footer-settings-scroll>.form-grid{height:auto;min-height:max-content;margin-bottom:14px}
+#footerSettingsDialog .footer-columns{margin:0 0 14px}
+#footerSettingsDialog .footer-preview-label{margin-bottom:10px}

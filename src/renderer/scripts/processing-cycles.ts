@@ -1,5 +1,5 @@
 import { installAnalysisLinks } from "../modules/analysis-links";
-import { qualityDocumentFooterHtml } from "../modules/quality-document-footer";
+import { qualityDocumentFooterHtml,qualityDocumentFooterTemplate,installCertifiedFooterStyles } from "../modules/quality-document-footer";
 import type { AnalysisContext } from "../../main/modules/analysis-navigation-model";
 import {
     cycleHeaderFields,
@@ -11,6 +11,8 @@ import {
     ProcessingCycle,
 } from "../modules/processing-cycle-document";
 const ipc = require("electron").ipcRenderer;
+installCertifiedFooterStyles();
+ipc.on("quality-footer-changed",()=>{if(view==="form")void updateDocumentFooter();});
 document.getElementById("cycleInstruction")!.onclick=()=>void action(async()=>{
     const result=await ipc.invoke("quality-open-instruction","IL54-7");
     if(!result.ok)throw Error(result.error || "Istruzione non disponibile.");
@@ -54,7 +56,7 @@ async function updateDocumentFooter() {
     try {
         const result = await ipc.invoke("quality-document-footer", "M08-7");
         if (!result.ok) throw Error(result.error || "Registro Qualità non disponibile.");
-        host.innerHTML = qualityDocumentFooterHtml(result.item);
+        host.innerHTML = qualityDocumentFooterHtml(result.item,result.footerSettings);
     } catch (error) { host.textContent = "Modello M08-7 · " + (error as Error).message; }
 }
 window.addEventListener("focus", () => { if (view === "form") void updateDocumentFooter(); });
@@ -385,7 +387,8 @@ async function print(item: ProcessingCycle) {
         if (!footer.ok) throw Error(footer.error || "Registro Qualità non disponibile.");
         const result = await ipc.invoke("attrezzaggio-preview-pdf", {
             title: "Ciclo di lavorazione " + item.codiceProdotto,
-            html: processingCyclePrintHtml(item, logo, footer.item),
+            html: processingCyclePrintHtml(item, logo, footer.item,footer.footerSettings),
+            footerTemplate:qualityDocumentFooterTemplate(footer.item,footer.footerSettings,12),
             pageSize: "A4",
             landscape: false,
         });

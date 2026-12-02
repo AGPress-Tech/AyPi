@@ -40,6 +40,12 @@ export function registerQualityDocumentsIpc(main: BrowserWindow, icon: () => str
         if(p?.action==="employees") { const data=await requestAypiBackend("/api/measurement-instruments/employees"); employees=Object.values(data.groups || {}).flat() as string[]; return {groups:data.groups || {}}; }
         if(p?.action==="login") { const name=employees.find(name=>name===p.name); if(!name)throw Error("Selezionare un operatore dall’elenco."); actor=name; return {actor,...await request(),modules:registeredModuleDestinations()}; }
         if(!actor)throw Error("Selezionare un operatore.");
+        if(p?.action==="footer-settings")return request("/footer-settings");
+        if(p?.action==="save-footer-settings"){
+            const data=await request("/footer-settings",{method:"POST",body:{settings:p.settings}});
+            for(const win of BrowserWindow.getAllWindows())if(!win.isDestroyed())win.webContents.send("quality-footer-changed");
+            return data;
+        }
         if(p?.action==="admin-login"){
             if(typeof p.password!=="string" || !p.password)throw Error("Inserire la password amministratore.");
             try {await request("/admin-auth",{method:"POST",headers:{"x-aypi-quality-admin-password":p.password}});}catch(error){const message=(error as Error).message;if(message.includes("(401)"))throw Error("Password amministratore non valida.");if(message.includes("(404)"))throw Error("Aggiornare il backend AyPi per abilitare le correzioni amministrative.");throw error;}adminCredential=p.password;return {admin:true};

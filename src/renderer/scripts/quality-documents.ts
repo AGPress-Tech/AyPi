@@ -5,6 +5,7 @@ import { bindSortingHeaders, updateSortingBar } from "../modules/table-sorting";
 import { sortByCriteria, SortCriterion } from "../../main/modules/analysis-sorting";
 import { confirmDiscardChanges } from "../modules/confirm-discard";
 import { installDialogFocusRecovery } from "../modules/dialog-focus-recovery";
+import { installQualityFooterSettings } from "../modules/quality-footer-settings";
 const ipc = require("electron").ipcRenderer;
 const $ = (id: string) => document.getElementById(id) as any;
 const esc = (v: any) => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]!);
@@ -31,6 +32,7 @@ installDialogFocusRecovery();
 const complete = (v:any) => [v.edition,v.date,v.issuedBy,v.approvedBy].every(Boolean) && !v.title.startsWith("Denominazione da completare");
 const documentState=(item:any)=>item.archived?"Archiviato":complete(item)?"Completo":"Da completare";
 const api = async(action:string,p:any={})=>{const r=await ipc.invoke("quality-request",{action,...p});if(!r.ok)throw Error(r.error || "Operazione non riuscita.");return r;};
+const openFooterSettings=installQualityFooterSettings(api);
 async function action(fn:()=>Promise<void>, error="status") { if(busy)return; busy=true; try { $(error).textContent="";await fn(); }catch(e){$(error).textContent=(e as Error).message;}finally{busy=false;} }
 type TablePosition = {top:number;left:number;loaded:number;anchors:{id:string;offset:number}[]};
 function captureTablePosition(excludeId?: string): TablePosition {
@@ -102,10 +104,11 @@ function edit(id?:string,operation="save"){
     $("correctionNotice").hidden=!correction;$("save").textContent=correction?"Salva correzione":"Salva e registra nello storico";
     if(operation==="save")destinationFields();$("editError").textContent="";$("editDialog").showModal();baseline=JSON.stringify(collect());
 }
+const historyValue=(key:string,value:any)=>key==='pageLayout'&&value?'Sup. '+value.top+' mm · Inf. '+value.bottom+' mm · Sin. '+value.left+' mm · Des. '+value.right+' mm':value;
 async function history(id:string){const r=await api("history",{id});const item=items.find(v=>v.id===id);$("historyTitle").textContent=`Storico revisioni · ${item.code} · ${item.title}`;$("historyBody").innerHTML=r.items.map((v:any)=>{
-    const fields=[['title','Denominazione'],['category','Tipologia'],['edition','Edizione'],['date','Data emissione'],['issuedBy','Emissione'],['approvedBy','Approvazione'],['notes','Note'],['destinationType','Tipo collegamento'],['destinationValue','Destinazione'],['instructionHtml','Testo istruzione'],['archived','Archiviato']];
-    const changes=fields.filter(([k])=>!v.before || v.before[k]!==v.after[k]);
-    return `<article class="history-entry"><h3>Versione ${v.after.revision} · ${esc(v.actor)} · ${esc(new Date(v.at).toLocaleString("it-IT",{timeZone:"Europe/Rome"}))}</h3><p><strong>Cosa:</strong> ${esc(v.description)}<br><strong>Perché:</strong> ${esc(v.reason)}</p><table><thead><tr><th>Campo</th><th>Prima</th><th>Dopo</th></tr></thead><tbody>${changes.map(([k,label])=>`<tr><td>${label}</td><td>${esc(v.before?.[k] ?? "—")}</td><td>${esc(v.after[k])}</td></tr>`).join("")}</tbody></table>${v.after.source?`<p>Fonte: ${esc(v.after.source)}</p>`:""}</article>`;
+    const fields=[['title','Denominazione'],['category','Tipologia'],['edition','Edizione'],['date','Data emissione'],['issuedBy','Emissione'],['approvedBy','Approvazione'],['notes','Note'],['destinationType','Tipo collegamento'],['destinationValue','Destinazione'],['instructionHtml','Testo istruzione'],['pageLayout','Margini di pagina'],['archived','Archiviato']];
+    const changes=fields.filter(([k])=>!v.before || JSON.stringify(v.before[k])!==JSON.stringify(v.after[k]));
+    return `<article class="history-entry"><h3>Versione ${v.after.revision} · ${esc(v.actor)} · ${esc(new Date(v.at).toLocaleString("it-IT",{timeZone:"Europe/Rome"}))}</h3><p><strong>Cosa:</strong> ${esc(v.description)}<br><strong>Perché:</strong> ${esc(v.reason)}</p><table><thead><tr><th>Campo</th><th>Prima</th><th>Dopo</th></tr></thead><tbody>${changes.map(([k,label])=>`<tr><td>${label}</td><td>${esc(historyValue(k,v.before?.[k]) ?? "—")}</td><td>${esc(historyValue(k,v.after[k]))}</td></tr>`).join("")}</tbody></table>${v.after.source?`<p>Fonte: ${esc(v.after.source)}</p>`:""}</article>`;
 }).join("") || "Nessuna revisione.";$("historyDialog").showModal();}
 async function command(actionName:string,id:string){if(actionName==="open")await api("open",{id});else if(actionName==="history")await history(id);else edit(id,actionName==="edit"?"save":actionName);}
 function loginEmployees() {
@@ -121,10 +124,11 @@ async function employees() {
 $("loginDepartment").onchange = loginEmployees;
 $("loginClose").onclick = () => ipc.send("quality-close");
 $("loginRetry").onclick=()=>void action(employees,"loginError");
-$("loginForm").onsubmit=(e:Event)=>{e.preventDefault();void action(async()=>{const department=$("loginDepartment").value; const r=await api("login",{name:$("loginEmployee").value});actor=r.actor;items=r.items;modules=r.modules || [];void rememberSuccessfulLogin(actor,department);$("actor").textContent=actor;$("loginDialog").close();$("registry").hidden=false;for(const id of ["new","admin","refresh","info"])$(id).disabled=false;render();},"loginError");};
+$("loginForm").onsubmit=(e:Event)=>{e.preventDefault();void action(async()=>{const department=$("loginDepartment").value; const r=await api("login",{name:$("loginEmployee").value});actor=r.actor;items=r.items;modules=r.modules || [];void rememberSuccessfulLogin(actor,department);$("actor").textContent=actor;$("loginDialog").close();$("registry").hidden=false;for(const id of ["new","admin","footerSettings","refresh","info"])$(id).disabled=false;render();},"loginError");};
 $("close").onclick=()=>ipc.send("quality-close");
 $("new").onclick=()=>edit();$("refresh").onclick=()=>void action(refresh);
 $("info").onclick=()=>$("infoDialog").showModal();$("source").onclick=()=>void action(async()=>{await api("source");});
+$("footerSettings").onclick=()=>void action(openFooterSettings);
 for(const id of ["search","category","state"])$(id).addEventListener(id==="search"?"input":"change",()=>render());
 $("category").innerHTML+=[...categories].map(v=>`<option>${v}</option>`).join("");
 $("documents").onclick=(e:Event)=>{const button=(e.target as Element).closest<HTMLElement>("[data-action]"),row=button?.closest<HTMLElement>("[data-id]");if(button&&row)void action(()=>command(button.dataset.action!,row.dataset.id!));};
