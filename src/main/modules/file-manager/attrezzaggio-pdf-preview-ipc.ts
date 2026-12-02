@@ -3,6 +3,7 @@ import type { IpcMain } from "electron";
 import fs from "fs";
 import path from "path";
 import log from "electron-log";
+import { measureQualityPages,qualityGapElement,prepareQualityPrintPages } from "../quality-documents/page-layout";
 
 const WEB_PREFERENCES = {
     nodeIntegration: true,
@@ -98,6 +99,7 @@ async function waitForPreviewAssets(window: BrowserWindow) {
 
 type PreviewPayload = {
     html: string;
+    footerTemplate?: string;
     title?: string;
     pageSize?: "A3" | "A4";
     landscape?: boolean;
@@ -124,11 +126,24 @@ export async function createAttrezzaggioPreviewPdf(
             `data:text/html;charset=utf-8,${encodeURIComponent(payload.html)}`,
         );
         await waitForPreviewAssets(renderWindow);
+        const paged=payload.html.includes('data-quality-flow')&&await renderWindow.webContents.executeJavaScript(`(${prepareQualityPrintPages.toString()})(${measureQualityPages.toString()},${qualityGapElement.toString()})`);
+        if(paged)await waitForPreviewAssets(renderWindow);
+        let footerMarginMm=34;
+        if(payload.footerTemplate&&!paged){
+            // Reserve enough room even when the shared legal/contact text is longer.
+            footerMarginMm=await renderWindow.webContents.executeJavaScript(`(() => {
+                const footer=document.querySelector('.certified-footer');
+                const bottom=Math.max(34,Math.ceil((footer?.getBoundingClientRect().height||0)*25.4/96)+8);
+                const style=document.createElement('style');style.textContent='@page{margin-bottom:'+bottom+'mm}';document.head.append(style);
+                return bottom;
+            })()`);
+        }
         const pdfBuffer = await renderWindow.webContents.printToPDF({
             printBackground: true,
             landscape: !!payload.landscape,
             pageSize: payload.pageSize || "A4",
             preferCSSPageSize: true,
+            ...(paged?{displayHeaderFooter:false,margins:{top:0,bottom:0,left:0,right:0}}:payload.footerTemplate?{displayHeaderFooter:true,headerTemplate:"<span></span>",footerTemplate:payload.footerTemplate,margins:{top:16/25.4,bottom:footerMarginMm/25.4,left:16/25.4,right:16/25.4}}:{}),
         });
         const fileName = `${Date.now()}-${sanitizeAttrezzaggioPreviewFileName(
             payload.title || "scheda-attrezzaggio",
@@ -177,6 +192,7 @@ export function registerAttrezzaggioPdfPreviewIpc({
             const pdfPath = await createPdf(
                 {
                     html,
+                    footerTemplate:typeof payload?.footerTemplate==="string"?payload.footerTemplate:undefined,
                     title: String(payload?.title || "scheda-attrezzaggio"),
                     pageSize: payload?.pageSize === "A3" ? "A3" : "A4",
                     landscape: !!payload?.landscape,

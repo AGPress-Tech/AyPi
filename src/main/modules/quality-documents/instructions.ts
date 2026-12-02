@@ -35,13 +35,14 @@ export function registerQualityInstructions(main: BrowserWindow,icon:()=>string)
         if(!entry)return {ok:false,error:"Finestra non autorizzata."};
         const [id,state]=entry;
         try {
+            if(p?.action==="footer-settings")return {ok:true,...await request("/footer-settings")};
             if(p?.action==="load")return {ok:true,...await request("/items/"+encodeURIComponent(id)) ,actor:state.actor,canEdit:canAccessStationEntry("quality-register"),admin:!!state.adminCredential};
             if(p?.action==="close"){state.window.close();return {ok:true};}
             if(p?.action==="history")return {ok:true,...await request("/history/"+encodeURIComponent(id))};
             if(p?.action==="print"){
                 const data=await request("/items/"+encodeURIComponent(id));if(!data.printHtml)throw Error("Istruzione non disponibile.");
                 if(!data.item.instructionHtml?.replace(/<[^>]*>/g,"").trim())throw Error("L’istruzione è ancora da compilare.");
-                const file=await createAttrezzaggioPreviewPdf({title:data.item.code+" - "+data.item.title,html:data.printHtml,pageSize:"A4",landscape:false},icon());const error=await shell.openPath(file);if(error)throw Error(error);return {ok:true};
+                const file=await createAttrezzaggioPreviewPdf({title:data.item.code+" - "+data.item.title,html:data.printHtml,footerTemplate:data.printFooterTemplate,pageSize:"A4",landscape:false},icon());const error=await shell.openPath(file);if(error)throw Error(error);return {ok:true};
             }
             if(!canAccessStationEntry("quality-register"))throw Error("Gestione Modulistica non abilitata su questa postazione.");
             if(p?.action==="employees"){const data=await requestAypiBackend("/api/measurement-instruments/employees");state.employees=Object.values(data.groups || {}).flat() as string[];return {ok:true,groups:data.groups || {}};}

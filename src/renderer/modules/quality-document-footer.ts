@@ -1,5 +1,7 @@
-export type QualityDocumentFooter = {code:string;edition:string;date:string;issuedBy:string;approvedBy:string};
-export function qualityDocumentFooterHtml(item: QualityDocumentFooter) {
-    const escape=(value:unknown)=>String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]!);
-    return `<table class="quality-document-footer" aria-label="Revisione del modello documentale"><thead><tr>${["DOCUMENTO","EDIZIONE","DATA","Firma Emissione","Firma Approvazione"].map(label=>`<th>${label}</th>`).join("")}</tr></thead><tbody><tr>${[item.code,item.edition,item.date.split("-").reverse().join("/"),item.issuedBy,item.approvedBy].map(value=>`<td>${escape(value)}</td>`).join("")}</tr></tbody></table>`;
+export { certifiedFooterHtml as qualityDocumentFooterHtml,certifiedFooterTemplate as qualityDocumentFooterTemplate,certifiedFooterCss,defaultFooterSettings,footerFonts,normalizeFooterSettings } from "../../../backend/src/modules/quality-documents/footer-model";
+export type {FooterDocument as QualityDocumentFooter,FooterSettings} from "../../../backend/src/modules/quality-documents/footer-model";
+import { certifiedFooterCss } from "../../../backend/src/modules/quality-documents/footer-model";
+export function installCertifiedFooterStyles(){
+    if(document.getElementById("certifiedFooterStyles"))return;
+    const style=document.createElement("style");style.id="certifiedFooterStyles";style.textContent=certifiedFooterCss;document.head.append(style);
 }

@@ -1,0 +1,8 @@
+const zlib=require('node:zlib'),assert=require('node:assert/strict');
+function pdfPages(buffer){
+ const source=buffer.toString('latin1'),objects=new Map([...source.matchAll(/(\d+) 0 obj\b([\s\S]*?)endobj/g)].map(m=>[m[1],m[2]]));
+ const stream=id=>{const o=objects.get(String(id))||'',start=/stream\r?\n/.exec(o);if(!start)return '';const raw=Buffer.from(o.slice(start.index+start[0].length,o.lastIndexOf('endstream')).replace(/\r?\n$/,''),'latin1');return /FlateDecode/.test(o)?zlib.inflateSync(raw).toString('latin1'):raw.toString('latin1');};
+ const fonts=new Map();for(const [id,o]of objects){const unicode=/\/ToUnicode (\d+) 0 R/.exec(o);if(!unicode)continue;const map=new Map(),cmap=stream(unicode[1]);for(const block of cmap.matchAll(/beginbfchar([\s\S]*?)endbfchar/g))for(const m of block[1].matchAll(/<([0-9a-f]+)>\s*<([0-9a-f]+)>/gi))map.set(parseInt(m[1],16),String.fromCharCode(parseInt(m[2],16)));for(const block of cmap.matchAll(/beginbfrange([\s\S]*?)endbfrange/g))for(const m of block[1].matchAll(/<([0-9a-f]+)>\s*<([0-9a-f]+)>\s*<([0-9a-f]+)>/gi))for(let at=parseInt(m[1],16);at<=parseInt(m[2],16);at++)map.set(at,String.fromCharCode(parseInt(m[3],16)+at-parseInt(m[1],16)));fonts.set(id,map);}
+ return [...objects.values()].filter(o=>/\/Type \/Page\b/.test(o)).map(page=>{const references=new Map([...page.matchAll(/\/(F\d+) (\d+) 0 R/g)].map(m=>[m[1],fonts.get(m[2])]));const content=/\/Contents (\d+) 0 R/.exec(page);assert(content);const tokens=stream(content[1]);let current,text='';for(const m of tokens.matchAll(/\/(F\d+)\s+[\d.]+\s+Tf|<([0-9a-f]+)>\s*Tj/gi)){if(m[1])current=references.get(m[1]);else if(current)for(let i=0;i<m[2].length;i+=4)text+=current.get(parseInt(m[2].slice(i,i+4),16))||'';}return text;});
+}
+module.exports=pdfPages;

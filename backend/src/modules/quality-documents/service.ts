@@ -3,14 +3,16 @@ import { getSqliteDatabase, runSqliteTransaction } from "../../shared/db/sqlite"
 import { badRequest, HttpError, notFound } from "../../shared/http/errors";
 import { ensureAgpressDailyBackup } from "../../shared/storage/agpress-backups";
 import { cleanInstructionHtml } from "./content";
+import { normalizeQualityPageLayout } from "./page-layout-model";
 
-export const documentFields = ["code", "title", "category", "edition", "date", "issuedBy", "approvedBy", "notes", "source", "destinationType", "destinationValue", "instructionHtml"];
+function cleanPageLayout(value:any){try{return normalizeQualityPageLayout(value);}catch(error){throw badRequest((error as Error).message);}}
+export const documentFields = ["code", "title", "category", "edition", "date", "issuedBy", "approvedBy", "notes", "source", "destinationType", "destinationValue", "instructionHtml", "pageLayout"];
 export function withQualityDestination(item: any) {
     // Historical records remain intact; the removed destination is no longer actionable.
-    if(item.destinationType === "planned") return {...item,destinationType:"none",destinationValue:"",instructionHtml:cleanInstructionHtml(item.instructionHtml)};
+    if(item.destinationType === "planned") return {...item,destinationType:"none",destinationValue:"",instructionHtml:cleanInstructionHtml(item.instructionHtml),pageLayout:cleanPageLayout(item.pageLayout)};
     const defaults: Record<string, [string,string]> = {"M02-6":["module","maintenance"],"M03-6":["module","maintenance"],"M08-7":["module","processing-cycles"],"IL54-7":["instruction",""]};
     const fallback=defaults[item.code] || ["none",""];
-    return {...item,destinationType:item.destinationType || fallback[0],destinationValue:item.destinationType?item.destinationValue || "":fallback[1],instructionHtml:cleanInstructionHtml(item.instructionHtml)};
+    return {...item,destinationType:item.destinationType || fallback[0],destinationValue:item.destinationType?item.destinationValue || "":fallback[1],instructionHtml:cleanInstructionHtml(item.instructionHtml),pageLayout:cleanPageLayout(item.pageLayout)};
 }
 const clean = (value: any) => {
     if (value == null) return "";
@@ -32,7 +34,7 @@ export function qualityHistory(id: string) {
 function normalize(input: any) {
     if (!input || typeof input !== "object") throw badRequest("Documento non valido.");
     if(input.destinationType === "planned") throw badRequest("Tipo di collegamento non valido.");
-    const next: any = Object.fromEntries(documentFields.map(key => [key, key === "instructionHtml" ? cleanInstructionHtml(input[key]) : clean(input[key])]));
+    const next: any = Object.fromEntries(documentFields.map(key => [key, key === "instructionHtml" ? cleanInstructionHtml(input[key]) : key === "pageLayout" ? cleanPageLayout(input[key]) : clean(input[key])]));
     next.code = next.code.toUpperCase().replace(/\s+/g, "");
     Object.assign(next,withQualityDestination({...next,destinationType:input.destinationType}));
     if (!["none","network","module","instruction"].includes(next.destinationType)) throw badRequest("Tipo di collegamento non valido.");
