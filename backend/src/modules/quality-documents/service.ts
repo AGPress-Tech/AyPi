@@ -1,4 +1,7 @@
 import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { backendConfig } from "../../config";
 import { getSqliteDatabase, runSqliteTransaction } from "../../shared/db/sqlite";
 import { badRequest, HttpError, notFound } from "../../shared/http/errors";
 import { ensureAgpressDailyBackup } from "../../shared/storage/agpress-backups";
@@ -35,7 +38,30 @@ export function listQualityDocuments() {
 }
 export function qualityHistory(id: string) {
     schema();
-    return (getSqliteDatabase().exec("SELECT payload_json FROM quality_document_audit WHERE document_id=? ORDER BY id DESC", [id])?.[0]?.values || []).map(row => JSON.parse(String(row[0])));
+    return (getSqliteDatabase().exec("SELECT payload_json FROM quality_document_audit WHERE document_id=? ORDER BY id DESC", [id])?.[0]?.values || []).map((row,index,rows) => ({...JSON.parse(String(row[0])),version:rows.length-index-1}));
+}
+/** Explicit, one-time cleanup of setup history. Never runs as an automatic migration. */
+export function resetQualitySetupHistory(actor: string) {
+    actor=actorName(actor);schema();
+    const db=getSqliteDatabase(),operation="quality-import-baseline-2026-12-02";
+    db.exec("CREATE TABLE IF NOT EXISTS quality_document_history_resets(operation TEXT PRIMARY KEY,payload_json TEXT NOT NULL)");
+    const completed=db.exec("SELECT payload_json FROM quality_document_history_resets WHERE operation=?",[operation])?.[0]?.values[0]?.[0];
+    if(completed)return {...JSON.parse(String(completed)),alreadyApplied:true};
+    const documents=(db.exec("SELECT payload_json FROM quality_documents ORDER BY id")?.[0]?.values||[]).map(row=>JSON.parse(String(row[0])));
+    if(!documents.length)throw badRequest("Nessun documento importato: la pulizia non è applicabile.");
+    const audit=(db.exec("SELECT id,document_id,payload_json FROM quality_document_audit ORDER BY id")?.[0]?.values||[]);
+    const at=new Date().toISOString(),folder=path.join(path.dirname(backendConfig.database.path),"quality-history-backups");
+    fs.mkdirSync(folder,{recursive:true});
+    const backupPath=path.join(folder,`${operation}-${crypto.randomUUID()}.json`);
+    // The cleanup must fail before deleting anything if its dedicated recovery copy cannot be written.
+    fs.writeFileSync(backupPath,JSON.stringify({operation,actor,at,documents,audit},null,2),{encoding:"utf8",flag:"wx"});
+    return runSqliteTransaction(()=>{
+        db.exec("DELETE FROM quality_document_audit");
+        for(const item of documents)db.exec("INSERT INTO quality_document_audit(document_id,payload_json) VALUES(?,?)",[item.id,JSON.stringify({action:"baseline",actor,at,description:"Punto 0: importazione e configurazione iniziale",reason:"Pulizia degli storici precedenti all'avvio operativo",before:null,after:item})]);
+        const result={documents:documents.length,removedRevisions:audit.length,baselineAt:at,backupPath};
+        db.exec("INSERT INTO quality_document_history_resets(operation,payload_json) VALUES(?,?)",[operation,JSON.stringify(result)]);
+        return {...result,alreadyApplied:false};
+    });
 }
 function normalize(input: any) {
     if (!input || typeof input !== "object") throw badRequest("Documento non valido.");

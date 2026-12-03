@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http');
+const folder=fs.mkdtempSync(path.join(os.tmpdir(),'aypi-quality-history-'));
+Object.assign(process.env,{AYPI_BACKEND_PROFILE:'dev',AYPI_DB_PATH:path.join(folder,'quality.db'),AYPI_LOG_DIR:folder,AYPI_FP_GENERAL_DIR:path.join(folder,'General')});
+const db=require('../backend-dist/shared/db/sqlite'),service=require('../backend-dist/modules/quality-documents/service');
+(async()=>{let server;try{
+ await db.initializeSqliteDatabase();assert.throws(()=>service.resetQualitySetupHistory('Test'),/Nessun documento/);
+ const seed={code:'DS01-5',title:'Politica',category:'Documento di Sistema',instructionHtml:'<p>Importato</p>'};
+ const initial=service.saveQualityDocument(seed,'Importazione');
+ const revised=service.saveQualityDocument({...initial,title:'Titolo provvisorio'},'Operatore');
+ const corrected=service.correctQualityDocument({...revised,title:'Politica corretta',instructionHtml:'<p>Testo corretto</p>',notes:'Nota definitiva'},'Admin');
+ assert.equal(service.qualityHistory(initial.id).length,2);assert.equal(service.qualityHistory(initial.id)[0].version,1);
+ db.getSqliteDatabase().exec("CREATE TABLE unrelated_audit(value TEXT);INSERT INTO unrelated_audit VALUES('Conservare')");
+ const raw=()=>db.getSqliteDatabase().exec('SELECT id,revision,payload_json FROM quality_documents ORDER BY id');const before=JSON.stringify(raw());
+ const {Router}=require('../backend-dist/shared/http/router'),{sendError}=require('../backend-dist/shared/http/response'),router=new Router();require('../backend-dist/modules/quality-documents/routes').registerQualityDocumentsRoutes(router);
+ server=http.createServer((req,res)=>router.handle(req,res).catch(error=>sendError(res,error)));await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const post=(body,password)=>fetch(`http://127.0.0.1:${server.address().port}/api/quality-documents/history/reset-setup`,{method:'POST',headers:{'content-type':'application/json','x-aypi-actor':'Manutenzione Test',...(password?{'x-aypi-quality-admin-password':password}:{})},body:JSON.stringify(body)});
+ const confirmation='AZZERA STORICO MODULISTICA';assert.equal((await post({confirmation})).status,401);assert.equal((await post({},'AGPress')).status,400);assert.equal(service.qualityHistory(initial.id).length,2);
+ const response=await post({confirmation},'AGPress');assert.equal(response.status,200);const result=await response.json();assert.equal(result.documents,1);assert.equal(result.removedRevisions,2);assert.equal(result.alreadyApplied,false);
+ assert.equal(JSON.stringify(raw()),before,'Reset cannot rewrite document content or concurrency revisions');
+ const history=service.qualityHistory(initial.id);assert.equal(history.length,1);assert.equal(history[0].version,0);assert.equal(history[0].action,'baseline');assert.equal(history[0].after.title,corrected.title);assert.equal(history[0].after.instructionHtml,corrected.instructionHtml);
+ const backup=JSON.parse(fs.readFileSync(result.backupPath,'utf8'));assert.equal(backup.audit.length,2);assert.equal(backup.documents[0].notes,'Nota definitiva');assert.equal(db.getSqliteDatabase().exec('SELECT value FROM unrelated_audit')[0].values[0][0],'Conservare');
+ const ordinary=service.saveQualityDocument({...corrected,notes:'Modifica operativa'},'Operatore');assert.equal(service.qualityHistory(initial.id)[0].version,1);
+ const admin=service.correctQualityDocument({...ordinary,notes:'Correzione'},'Admin');assert.equal(service.qualityHistory(initial.id).length,2);assert.equal(service.qualityHistory(initial.id)[0].version,1);
+ service.saveQualityDocument({...admin,notes:'Seconda modifica operativa'},'Operatore');assert.equal(service.qualityHistory(initial.id)[0].version,2);
+ assert.equal(service.resetQualitySetupHistory('Test').alreadyApplied,true);assert.equal(service.qualityHistory(initial.id).length,3,'A repeated maintenance request must preserve subsequent ordinary revisions');
+ db.closeSqliteDatabase();await db.initializeSqliteDatabase();assert.equal(service.resetQualitySetupHistory('Test').alreadyApplied,true);assert.equal(service.qualityHistory(initial.id).length,3);
+ console.log('OK: authenticated one-time reset, recovery copy, current documents and unrelated histories preserved, point zero, admin excluded from numbering, ordinary revisions retained after retry/restart.');
+}finally{server?.close();db.closeSqliteDatabase();}})().catch(error=>{console.error(error);process.exitCode=1;});

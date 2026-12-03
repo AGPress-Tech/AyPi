@@ -124,6 +124,7 @@ export const backupModules: BackupModule[] = [
         prefixes: ["processing_cycle"],
     },
     { id: "quality-documents", label: "Qualità e Modulistica", prefixes: ["quality_document"] },
+    { id: "mold-management", label: "Gestione Stampi", prefixes: ["mold_"] },
     {
         id: "shared",
         label: "Configurazione condivisa e postazioni",

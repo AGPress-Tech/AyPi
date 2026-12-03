@@ -15,6 +15,8 @@ export const ANALYSIS_TARGETS = [
     "manager",
     "measurement-instruments",
     "maintenance",
+    "attrezzaggio",
+    "mold-management",
 ] as const;
 export type AnalysisTarget = (typeof ANALYSIS_TARGETS)[number];
 export type AnalysisContext = {

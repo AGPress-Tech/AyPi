@@ -8,6 +8,7 @@ app.whenReady().then(async()=>{let win,registry;const timer=setTimeout(()=>app.e
  const admin=require('../dist-ts/modules/file-manager/admin-state-ipc').registerAdminStateIpc({ipcMain,browserWindow:BrowserWindow});
  require('../dist-ts/modules/workstations').registerWorkstations(win,admin.canAccessManagement,{request:async()=>({version:1,revision:0,profiles:[{id:'default',name:'Standard',rules:{}}]})});
  ipcMain.handle('get-app-version',()=> 'test');
+ ipcMain.handle('mold-alerts',()=>({ok:true,items:[],token:''}));
  let launches=0,measurement=0,qualityLaunches=0;
  ipcMain.on('quality-register',()=>launches++);ipcMain.on('quality-open',()=>qualityLaunches++);ipcMain.on('open-address',(_e,p)=>{if(p?.key==='moduli.openTarature')measurement++;});
  const run=code=>win.webContents.executeJavaScript(code,true),until=async code=>{const t=Date.now();while(Date.now()-t<12000){if(await run(code))return;await new Promise(r=>setTimeout(r,30));}throw Error('Timeout '+code);};

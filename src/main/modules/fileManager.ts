@@ -45,6 +45,7 @@ import { registerFilesystemDialogIpc } from "./file-manager/filesystem-dialog-ip
 import { registerFileNavigationIpc } from "./file-manager/file-navigation-ipc";
 import { registerMeasurementIpc } from "./measurement-instruments/ipc";
 import { registerQualityDocumentsIpc } from "./quality-documents/ipc";
+import { registerMoldManagementIpc } from "./mold-management/ipc";
 import { registerMaintenanceIpc } from "./maintenance/ipc";
 import { registerAdminStateIpc } from "./file-manager/admin-state-ipc";
 import { registerWorkstations, canAccessStationEntry } from "./workstations";
@@ -55,7 +56,7 @@ import { registerTurningAnalysisIpc } from "./turning-analysis/ipc";
 import { registerCustomerAnalysisIpc } from "./customer-analysis/ipc";
 import { registerBarContractsIpc } from "./bar-contracts/ipc";
 import { registerBomAnalysisIpc } from "./bom-analysis/ipc";
-import { registerAnalysisNavigation } from "./analysis-navigation";
+import { registerAnalysisNavigation, registerAnalysisTarget } from "./analysis-navigation";
 import {
     createProductManagerSessionState,
     registerProductManagerSessionIpc,
@@ -2275,7 +2276,7 @@ function openTransferAttrezzaggioWindow(mainWindow, options: { theme?: "standard
     if (isWindowAlive(transferAttrezzaggioWindow)) {
         setEngineeringWindowTheme(transferAttrezzaggioWindow, theme);
         showWindow(transferAttrezzaggioWindow);
-        return;
+        return transferAttrezzaggioWindow;
     }
 
     allowTransferAttrezzaggioWindowClose = false;
@@ -2321,6 +2322,13 @@ function openTransferAttrezzaggioWindow(mainWindow, options: { theme?: "standard
         transferAttrezzaggioClosePromptPending = false;
         showMainWindow(mainWindow);
     });
+    return transferAttrezzaggioWindow;
+}
+
+function registerAttrezzaggioDestination(mainWindow: BrowserWindow) {
+    registerAnalysisTarget("attrezzaggio", async () => openTransferAttrezzaggioWindow(mainWindow),
+        event => isWindowAlive(transferAttrezzaggioWindow) && event.sender === transferAttrezzaggioWindow.webContents,
+        async () => false);
 }
 
 function openRegistrazioniProgettazioneWindow(mainWindow: BrowserWindow, options: { theme?: "standard" | "bluearchive" } = {}) {
@@ -2525,6 +2533,7 @@ function openCompareFoldersWindow(
 
 function setupFileManager(mainWindow) {
     setupRealtimeClient();
+    registerAttrezzaggioDestination(mainWindow);
     registerWarehouseInventoryIpc(ipcMain, app);
     app.on("before-quit", () => {
         isAppQuitting = true;
@@ -2536,6 +2545,7 @@ function setupFileManager(mainWindow) {
     );
     const tooling = registerToolingIpc(mainWindow, getInterfaceIconPath);
     registerQualityDocumentsIpc(mainWindow, getInterfaceIconPath, () => measurement.open());
+    const moldManagement=registerMoldManagementIpc(mainWindow,getInterfaceIconPath);
     const maintenance = registerMaintenanceIpc(
         mainWindow,
         getInterfaceIconPath,
@@ -2558,6 +2568,7 @@ function setupFileManager(mainWindow) {
         openMeasurement: () => void measurement.open(),
         openTooling: () => void tooling.open(),
         openProcessingCycles: () => void processingCycles.open(),
+        openMoldManagement: () => void moldManagement.open(),
         openSupplierEvaluation: () => void supplierEvaluation.open(),
     });
 
