@@ -91,6 +91,8 @@ for (const [target, id] of Object.entries({
     "maintenance": "moduli.openManutenzioni",
     "measurement-instruments": "moduli.openTarature",
     "processing-cycles": "infoarticoli.openCicli",
+    "attrezzaggio": "open-attrezzaggio-window",
+    "mold-management": "moduli.openModuloStampi",
     tooling: "moduli.openUtensili",
     "turning-analysis": "turning-analysis-open",
 })) {

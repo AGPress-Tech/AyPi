@@ -6,6 +6,12 @@ Questo riferimento va letto prima di intervenire sull'interfaccia, come richiest
 
 ## Riferimenti da usare per tipo di vista
 
+Gestione Stampi: leggere [GESTIONE_STAMPI_KNOWLEDGE.md](GESTIONE_STAMPI_KNOWLEDGE.md) prima di intervenire. Raccoglie i requisiti confermati, i vincoli su richieste/componenti/ore, le formule certificate del report e il **promemoria prioritario delle integrazioni future**, che per ora non vanno attivate.
+
+Schede Attrezzaggio è una destinazione interna selezionabile nel registro Qualità con ID `attrezzaggio`, associata all'abilitazione esistente `open-attrezzaggio-window`. Riutilizzare la factory originale di `fileManager.ts`: apre la scelta Transfer/Centri di lavoro e riusa la finestra già aperta, mantenendo tema, sessione e bozze. Non creare un secondo ingresso con form o finestre differenti.
+
+Storico Modulistica: la numerazione visibile parte da **Versione 0** e conta soltanto le voci dello storico, separatamente dalla revisione tecnica usata per la concorrenza. Le correzioni Admin non compaiono e non creano salti nella numerazione. La pulizia iniziale richiesta il 2 dicembre è esplicita, una sola volta e limitata al registro: copia di recupero obbligatoria, snapshot attuali come punto 0, documenti/edizioni/collegamenti e altri storici invariati. Comando operativo `tools/reset-quality-setup-history.cjs`, endpoint Admin `/api/quality-documents/history/reset-setup`; nessuna pulizia automatica all'avvio o a ogni aggiornamento.
+
 Gestione Modulistica: le undici colonne del registro hanno proporzioni esplicite tramite `colgroup` e `table-layout: fixed`, larghezza minima complessiva 1600 px e scorrimento orizzontale alle dimensioni ridotte. Le righe aggiunte durante lo scorrimento, i filtri e il salvataggio delle note non devono cambiare le larghezze. Testi lunghi vanno a capo mantenendo leggibile il contenuto.
 
 L'intestazione automatica dei documenti dell'editor mostra il logo AGPress al centro, più grande del logo nel footer ma compatto (riquadro 50 × 14 mm), con codice e titolo a sinistra. Riutilizzare `quality-documents/heading-model.ts` per vista A4 e stampa: logo dalle impostazioni aziendali comuni, proporzioni preservate, header a 4 mm dal bordo e fuori dal testo modificabile. L'impaginatore riserva solo lo spazio effettivo necessario, senza aggiungere una fascia fissa al corpo.

@@ -2,12 +2,12 @@ import type { Router } from "../../shared/http/router";
 import { getRequestActor } from "../../shared/http/context";
 import { readJsonBody } from "../../shared/http/request";
 import { sendJson } from "../../shared/http/response";
-import { listQualityDocuments, qualityHistory, saveQualityDocument, correctQualityDocument, importQualityDocuments, qualityFooter, loadQualityDocument, loadQualityInstruction } from "./service";
+import { listQualityDocuments, qualityHistory, saveQualityDocument, correctQualityDocument, importQualityDocuments, qualityFooter, loadQualityDocument, loadQualityInstruction, resetQualitySetupHistory } from "./service";
 import { instructionPrintHtml } from "./content";
 import { readFooterSettings,saveFooterSettings } from "./footer-settings";
 import { certifiedFooterTemplate } from "./footer-model";
 import { createHash, timingSafeEqual } from "crypto";
-import { unauthorized } from "../../shared/http/errors";
+import { unauthorized, badRequest } from "../../shared/http/errors";
 export function registerQualityDocumentsRoutes(router: Router) {
     const actor = (req: any) => req.headers["x-aypi-actor-encoding"] === "uri" ? decodeURIComponent(getRequestActor(req)) : getRequestActor(req);
     const base = "/api/quality-documents";
@@ -18,6 +18,11 @@ export function registerQualityDocumentsRoutes(router: Router) {
     };
     router.register("POST",base+"/admin-auth",async(req,res)=>{requireAdmin(req);sendJson(res,200,{ok:true});});
     router.register("POST",base+"/corrections",async(req,res)=>{requireAdmin(req);const body:any=await readJsonBody(req);sendJson(res,200,{item:correctQualityDocument(body?.item,actor(req))});});
+    router.register("POST",base+"/history/reset-setup",async(req,res)=>{
+        requireAdmin(req);const body:any=await readJsonBody(req);
+        if(body?.confirmation!=="AZZERA STORICO MODULISTICA")throw badRequest("Conferma di pulizia non valida.");
+        sendJson(res,200,resetQualitySetupHistory(actor(req)));
+    });
     router.register("GET",base,async (_req,res) => sendJson(res,200,{items:listQualityDocuments()}));
     router.register("GET",base+"/footer-settings",async (_req,res)=>sendJson(res,200,{settings:readFooterSettings()}));
     router.register("POST",base+"/footer-settings",async (req,res)=>{const body:any=await readJsonBody(req);sendJson(res,200,{settings:saveFooterSettings(body?.settings,actor(req))});});

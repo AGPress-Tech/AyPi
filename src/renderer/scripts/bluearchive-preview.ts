@@ -1,6 +1,7 @@
 import { createHomePages, PageDefinition } from "../../main/modules/home-pages";
 import { setupWorkstations } from "./workstations";
 import { setupBackups } from "./backups";
+import { setupMoldNotifications } from "./mold-notifications";
 import { gestureForDialogue } from "../modules/assistant-3d-motion";
 import { mount3DAssistant, NOZOMI_ANIMATIONS } from "../modules/assistant-3d";
 import { installAddinFunction } from "../modules/utils";
@@ -1716,6 +1717,7 @@ managementIpc.on("home-open-page", (_event: unknown, pageKey: string) => {
     if (pageKey === "qualita") renderPage(pageKey);
 });
 setupBackups();
+setupMoldNotifications();
 const stations = setupWorkstations(() => {
     if (footerClock) {
         footerClock.hidden = stations.access("open-timer-window") === "hidden";

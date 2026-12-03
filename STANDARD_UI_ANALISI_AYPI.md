@@ -1,6 +1,16 @@
 # Standard UI dei moduli di analisi AyPi
 
+## Gestione Stampi — modulo operativo (2 dicembre 2026)
+
+Requisiti e promemoria prioritario delle integrazioni future: [GESTIONE_STAMPI_KNOWLEDGE.md](GESTIONE_STAMPI_KNOWLEDGE.md). Riutilizzare header e login operativi, menu contestuali, ordinamento multiplo/Ctrl+clic e append delle tabelle. Registro, richieste, ore, verifiche e analisi sono viste della stessa finestra massimizzata. Le richieste aperte e quelle legacy ancora da attribuire rimangono in una fascia visibile; evitare scadenze inventate.
+
+La home mostra le notifiche dei profili destinatari con lo stesso dialogo di Postazioni/Backups; aggiorna anche durante una sessione prolungata. La conclusione determina l'anno dell'intero intervento, non le date delle singole ore. Le formule del report restano quelle Excel concordate, inclusi CAM nel primo gruppo, percentuali sulle ore e MEDIA sui tre totali di fascia. Parametri, risultati e dettaglio orario congelati rimangono consultabili per anno. Importazioni e verifiche non devono creare copie o componenti dalla sola quantità storica, né abbinare codici approssimativamente.
+
 ## Registro senza pulsanti per riga e storico documentale leggibile (2 dicembre 2026)
+
+Le destinazioni interne includono Schede Attrezzaggio (`attrezzaggio`), registrata nella navigazione condivisa tramite la factory esistente di `fileManager.ts` e la regola di postazione `open-attrezzaggio-window`. Il collegamento apre lo stesso selettore Transfer/Centri di lavoro della home, riusa la finestra senza perdere sessione o modifiche non salvate e conserva i controlli di chiusura esistenti.
+
+La numerazione visibile delle revisioni documentali parte da 0 e conta soltanto gli audit, senza usare il contatore tecnico del documento che include anche le correzioni Admin. La pulizia di avvio è un'operazione esplicita e una tantum, protetta da password Admin e conferma dedicata: esportare gli storici prima della transazione, conservare i documenti attuali come baseline 0 e registrare il completamento per non cancellare revisioni future a un secondo invio. Non applicarla automaticamente ai database durante l'avvio o il deploy. Test isolato `test-quality-history-reset.cjs`; comando operativo `reset-quality-setup-history.cjs --url http://server:3000 --apply`.
 
 Su richiesta aggiornata del 2 dicembre, Cosa è stato modificato / inserito e Perché (motivazione) sono facoltativi nel registro e nell'editor, comprese archiviazione e ripristino. Rimuovere asterischi e vincoli required e accettare stringhe vuote nel backend. Lo storico ordinario conserva comunque snapshot, versione, operatore e timestamp; la modalità Admin mantiene la propria eccezione. Uscire da Admin rende i campi nuovamente visibili, sempre facoltativi.
 

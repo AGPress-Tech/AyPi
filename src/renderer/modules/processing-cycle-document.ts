@@ -1,4 +1,9 @@
-import { qualityDocumentFooterHtml,certifiedFooterCss,type QualityDocumentFooter,type FooterSettings } from "./quality-document-footer";
+import {
+    qualityDocumentFooterHtml,
+    certifiedFooterCss,
+    type QualityDocumentFooter,
+    type FooterSettings,
+} from "./quality-document-footer";
 export type CyclePhase = {
     id: string;
     fase: number;
@@ -62,7 +67,12 @@ const display = (key: string, value: unknown) =>
     key === "data" && value
         ? String(value).split("-").reverse().join("/")
         : value;
-export function processingCyclePrintHtml(item: ProcessingCycle, logo: string, documentFooter?: QualityDocumentFooter,footerSettings?:FooterSettings) {
+export function processingCyclePrintHtml(
+    item: ProcessingCycle,
+    logo: string,
+    documentFooter?: QualityDocumentFooter,
+    footerSettings?: FooterSettings,
+) {
     const value = (source: any, key: string) =>
         escapeCycle(display(key, source[key])) || "&nbsp;";
     const technical = (keys: string[]) =>
@@ -73,8 +83,18 @@ export function processingCyclePrintHtml(item: ProcessingCycle, logo: string, do
                     label = weight
                         ? field.label.replace(/\s*\(Kg\)$/, "")
                         : field.label;
-                const inline = ["metodo", "codiceProdotto", "denominazione"].includes(key),
-                    stock = ["materiale", "dimensioni", "pesoGrezzo", "pesoFinito", "cliente"].includes(key);
+                const inline = [
+                        "metodo",
+                        "codiceProdotto",
+                        "denominazione",
+                    ].includes(key),
+                    stock = [
+                        "materiale",
+                        "dimensioni",
+                        "pesoGrezzo",
+                        "pesoFinito",
+                        "cliente",
+                    ].includes(key);
                 return `<td data-print-field="${key}" class="${inline ? "inline-field" : "centered-field"}${stock ? " stock-field" : ""}"><small>${escapeCycle(label)}${inline ? ":" : ""}</small>${weight ? `<div class="weight"><span>${value(item, key)}</span><span>kg</span></div>` : `<div class="field-value">${value(item, key)}</div>`}</td>`;
             })
             .join("");
@@ -125,5 +145,5 @@ export function processingCyclePrintHtml(item: ProcessingCycle, logo: string, do
     <table class="meta identity"><colgroup><col style="width:49.6%"><col style="width:50.4%"></colgroup><tbody><tr>${technical(["metodo", "codiceProdotto"])}</tr><tr><th class="section" colspan="2">UFFICIO TECNICO</th></tr></tbody></table>
     <table class="meta"><colgroup><col style="width:26%"><col style="width:7.5%"><col style="width:47%"><col style="width:13%"><col style="width:6.5%"></colgroup><tbody><tr>${technical(["numeroDisegno", "edizione", "denominazione", "data", "revisione"])}</tr></tbody></table><table class="meta"><colgroup><col style="width:21%"><col style="width:12.3%"><col style="width:13.5%"><col style="width:19.1%"><col style="width:34.1%"></colgroup><tbody><tr>${technical(["materiale", "dimensioni", "pesoGrezzo", "pesoFinito", "cliente"])}</tr></tbody></table></td></tr></thead><tbody>
     ${item.fasi.map((phase, index) => `<tr class="phase"><td><table><colgroup><col style="width:8%"><col style="width:16.3%"><col style="width:13%"><col style="width:13.5%"><col style="width:9.1%"><col style="width:9.1%"><col style="width:9.1%"><col style="width:9.1%"><col style="width:12.8%"></colgroup><tbody><tr><th class="section" colspan="9">REPARTO OFFICINA</th></tr><tr><th rowspan="2">FASE</th><th rowspan="2">MACCHINA</th><th rowspan="2">NR PROGRAMMA</th><th rowspan="2">CASSETTA ATTREZZATURA</th><th colspan="4">TEMPI</th><td rowspan="2" class="operator"><small>ATTREZZISTA</small><div class="field-value">${value(phase, "attrezzista")}</div></td></tr><tr><th class="time-heading">TEMPO<br>ATTREZZ.</th><th class="time-heading">TEMPO<br>MACCHINA<br>PREVISTO</th><th class="time-heading">TEMPO<br>CAMBIO PZ</th><th class="pieces-heading">PZ/h</th></tr><tr><td class="phase-number" rowspan="2">${(index + 1) * 5}</td>${["macchina", "numeroProgramma", "cassettaAttrezzatura", "tempoAttrezzaggio", "tempoMacchinaPrevisto", "tempoCambioPezzo", "pezziOra"].map((key) => `<td class="value">${value(phase, key)}</td>`).join("")}<td class="phase-date"><small>DATA</small><div class="field-value">${value(phase, "data")}</div></td></tr><tr><td colspan="8" class="description"><small>DESCRIZIONE LAVORAZIONE</small>${value(phase, "descrizione")}</td></tr></tbody></table></td></tr>`).join("")}
-    </tbody></table>${documentFooter ? qualityDocumentFooterHtml(documentFooter,footerSettings) : '<footer>M08-7 · Ciclo di lavorazione</footer>'}</body></html>`;
+    </tbody></table>${documentFooter ? qualityDocumentFooterHtml(documentFooter, footerSettings) : "<footer>M08-7 · Ciclo di lavorazione</footer>"}</body></html>`;
 }

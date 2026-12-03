@@ -36,6 +36,7 @@ function readConfig() {
 export function canAccessStationEntry(id: string) {
     return stationAccess(readConfig(), id) === "accessible";
 }
+export function currentStationProfileId(){return readConfig().activeId||'default';}
 function snapshot() {
     return {
         config: readConfig(),
