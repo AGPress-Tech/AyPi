@@ -575,14 +575,12 @@ function createApprovalModal(options: ApprovalModalOptions) {
             "fp-login-admin-name",
         ) as HTMLSelectElement | null;
         if (!modal || !input) return;
-        const useIdentityGate =
-            !!action?.type &&
-            IDENTITY_GATE_ACTIONS.has(action.type) &&
-            document.body.classList.contains("fp-bluearchive");
+        const useIdentityGate = !!action?.type && IDENTITY_GATE_ACTIONS.has(action.type) && document.body.classList.contains('fp-bluearchive');
         const requireAdminSelection =
             action?.type === "admin-login" || useIdentityGate;
         setPendingAction(action);
-        modal.classList.toggle("fp-identity-gate", useIdentityGate);
+        modal.classList.remove("fp-identity-gate");
+        modal.dataset.requireAdminSelection = String(requireAdminSelection);
         adminField?.classList.toggle("is-hidden", !requireAdminSelection);
         if (adminSelect) {
             adminSelect.innerHTML = "";
@@ -603,6 +601,8 @@ function createApprovalModal(options: ApprovalModalOptions) {
             });
         }
         if (title && action?.title) title.textContent = action.title;
+        const confirm = document.getElementById('fp-approve-confirm');
+        if (confirm) confirm.textContent = action?.type === 'admin-login' ? 'Accedi' : 'Conferma';
         if (desc && action?.description) desc.textContent = action.description;
         document
             .querySelectorAll(".fp-modal")
@@ -648,6 +648,7 @@ function createApprovalModal(options: ApprovalModalOptions) {
         if (error) error.classList.add("is-hidden");
         if (recoverBtn) recoverBtn.classList.add("is-hidden");
         modal.classList.remove("fp-identity-gate");
+        delete modal.dataset.requireAdminSelection;
         document
             .getElementById("fp-login-admin-field")
             ?.classList.add("is-hidden");
@@ -691,7 +692,7 @@ function createApprovalModal(options: ApprovalModalOptions) {
         const pendingAction = getPendingAction();
         const requireAdminSelection =
             pendingAction?.type === "admin-login" ||
-            modal?.classList.contains("fp-identity-gate");
+            modal?.dataset.requireAdminSelection === "true";
         const targetName = requireAdminSelection
             ? adminSelect?.value || null
             : null;

@@ -20,12 +20,23 @@ app.whenReady().then(async () => {
     let qualityModel = qualityService.saveQualityDocument({ code: 'M08-7', title: 'CICLO DI LAVORAZIONE', category: 'Moduli di registrazione', edition: '2', date: '2015-02-03', issuedBy: 'Z.M.', approvedBy: 'G.E.', description: 'Modello iniziale', reason: 'Fixture test' }, 'Test');
     require('../dist-ts/modules/quality-documents/ipc').registerQualityDocumentsIpc(main, () => '', () => {});
     let printPayload; ipcMain.handle('attrezzaggio-preview-pdf', (_e, p) => { printPayload = p; return { ok: true } });
+    const folderCalls = [], folderPath = path.join(dir, 'legacy-cycles');
+    require('../dist-ts/modules/file-manager/address-book').getAddressEntry = key => {
+      assert.equal(key, 'infoarticoli.openCicli'); return { path: folderPath, kind: 'directory' };
+    };
+    require('electron').shell.openPath = async folder => { folderCalls.push(folder); return ''; };
+    assert.equal((await main.webContents.executeJavaScript("require('electron').ipcRenderer.invoke('processing-cycles-legacy')")).ok, false);
     let openedFolder = false;
     require('../dist-ts/modules/file-manager/file-navigation-ipc').registerFileNavigationIpc({ ipcMain, dialog: require('electron').dialog, shell: { openExternal: async () => { } }, browserWindow: BrowserWindow, mainWindow: main, addressBook: { load() { }, get() { return { path: dir, kind: 'directory' } }, update() { } }, openFile: () => { openedFolder = true }, openProcessingCycles: () => void controller.open() });
     await main.webContents.executeJavaScript("require('electron').ipcRenderer.send('open-address',{key:'infoarticoli.openCicli'})");
     for (let i = 0; BrowserWindow.getAllWindows().length < 2 && i < 100; i++)await new Promise(r => setTimeout(r, 20));
     win = await controller.open(); assert.equal(openedFolder, false, 'Il pulsante della home apre il modulo'); win.webContents.on('console-message', (_e, level, message) => { if (level >= 3) errors.push(message) });
     const run = code => win.webContents.executeJavaScript(code, true), until = async code => { const start = Date.now(); while (Date.now() - start < 12000) { if (await run(code)) return; await new Promise(r => setTimeout(r, 30)) } throw Error('Timeout ' + code) };
+    await run("document.querySelector('#openCyclesFolder').click()");
+    for (let i = 0; folderCalls.length < 1 && i < 100; i++) await new Promise(r => setTimeout(r, 20));
+    await run("document.querySelector('#legacy').click()");
+    for (let i = 0; folderCalls.length < 2 && i < 100; i++) await new Promise(r => setTimeout(r, 20));
+    assert.deepEqual(folderCalls, [folderPath, folderPath], 'Entrambi i pulsanti aprono il percorso configurato, senza duplicare la navigazione');
     await run("document.querySelector('#showCreate').click()"); assert.equal(await run("document.querySelectorAll('[data-phase-id]').length"), 1); assert.equal(await run("document.querySelector('.cycle-phase-heading strong').textContent"), 'Fase 5');
     await run("document.querySelector('[data-header=codiceProdotto]').value='ART-001';document.querySelector('[data-header=cliente]').value='Cliente Uno';document.querySelector('[data-header=metodo]').value='A';document.querySelector('[data-header=pesoGrezzo]').value='2,580';document.querySelector('[data-phase-field=macchina]').value='TRANSFER 1';document.querySelector('[data-phase-field=descrizione]').value='Prima lavorazione';document.querySelector('#addPhase').click();document.querySelectorAll('[data-phase-field=macchina]')[1].value='TRANSFER 2';document.querySelectorAll('[data-phase-field=descrizione]')[1].value='Seconda lavorazione'");
     assert.deepEqual(await run("[...document.querySelectorAll('.cycle-phase-heading strong')].map(e=>e.textContent)"), ['Fase 5', 'Fase 10']);

@@ -10,3 +10,50 @@
 .mold-detail-table.table-scroll{max-height:360px}#detailTimes thead{position:sticky;top:0;z-index:4}
 .form-grid>.wide{grid-column:1/-1}
 #workspace #entities{min-width:1380px}#entities th:nth-child(7),#entities th:nth-child(8){width:150px}#entities th:nth-child(9){width:180px}
+#workspace #entities{min-width:1550px}#entities th:nth-child(10){width:170px}
+.mold-folder-field{display:flex;align-items:end;gap:8px;min-width:0}.mold-folder-field>label{flex:1;min-width:0}.mold-folder-field>button{flex-shrink:0;min-height:31px}
+.mold-value>button.mold-link{align-self:start;border:0;padding:0;background:transparent;color:var(--ops-accent);text-decoration:underline;cursor:pointer;font-size:12px}
+.mold-annual-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.mold-annual-target{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--ops-accent);border-left:4px solid var(--ops-accent);border-radius:6px;background:var(--ops-soft)}
+.mold-annual-target>span{font-size:11px;color:var(--ops-muted)}.mold-annual-target>strong{font-size:12px}.mold-annual-target>b{font-size:22px;font-variant-numeric:tabular-nums}
+.mold-annual-average{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}.mold-annual-average>div{display:flex;flex-direction:column;gap:4px}.mold-annual-average span{font-size:11px;color:var(--ops-muted)}.mold-annual-average strong{font-size:16px;font-variant-numeric:tabular-nums}
+
+/* Progressive technical sheet: identical groups in consultation and compilation. */
+#workspace,#workspace>section:not([hidden]){gap:8px}
+.mold-registry-caption{font-size:12px;font-weight:600;color:var(--ops-muted);padding:0 2px}
+#workspace .filters{padding:8px 10px;gap:12px}
+dialog.mold-sheet-edit:not(.aypi-login-dialog){width:min(1240px,calc(100vw - 32px));height:calc(100vh - 32px);padding:14px}
+#editDialog.mold-sheet-edit #fields{display:block;flex:1;padding:4px;overflow:auto}
+.mold-sheet{display:flex;flex-direction:column;gap:9px;min-width:0}
+.mold-sheet-group{border:1px solid var(--ops-line);border-radius:6px;padding:9px 11px;background:white;min-width:0}
+.mold-sheet-group>h3{font-size:13px;font-weight:650;margin:0 0 9px;padding-bottom:6px;border-bottom:1px solid var(--ops-line);color:var(--ops-ink)}
+.mold-sheet-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;min-width:0}
+.mold-sheet-grid.mold-grid-1{grid-template-columns:1fr}
+.mold-sheet-grid.mold-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mold-sheet-group[data-sheet-group=identity] :is(label:has([name="data:title"]),[data-sheet-field=title]){grid-column:span 2}
+.mold-sheet-group[data-sheet-group=identity]:not(:has([name="data:componentType"],[data-sheet-field=componentType])) :is(label:has([name="data:title"]),[data-sheet-field=title]){grid-column:1/-1}
+.mold-sheet-group[data-sheet-group=physical] :is(label:has([name="data:material"]),[data-sheet-field=material]){grid-column:span 2}
+.mold-sheet-steps{display:flex;flex-wrap:wrap;gap:5px;flex-shrink:0;background:white;padding:2px 0 6px;border-bottom:1px solid var(--ops-line)}
+.mold-sheet-steps button{font-size:11px;padding:5px 8px;min-height:28px}
+.mold-sheet-group{scroll-margin-top:6px}
+#detailBody,#fields,.mold-annual-scroll,.mold-detail-table,.table-scroll{overflow-anchor:none}
+.mold-sheet-grid>.wide,.mold-grid-break{grid-column:1/-1}
+.mold-grid-break{height:0}
+.mold-sheet-grid label{gap:4px;font-size:11px;min-width:0}
+.mold-sheet-grid :is(input,select){min-height:31px;padding:5px 7px;font-size:12px}
+.mold-sheet-grid textarea{min-height:48px;font-size:12px}
+.mold-value{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:12px;overflow-wrap:anywhere}
+.mold-value>strong,.mold-phase-value>strong{font-size:11px;font-weight:500;color:var(--ops-muted)}
+.mold-value>span{white-space:pre-wrap;min-height:18px}
+.mold-phase-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.mold-phase-value{display:flex;flex-direction:column;gap:4px;border:1px solid var(--ops-line);padding:7px;min-width:0;border-radius:4px}
+.mold-phase-value>span{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.mold-machine-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.mold-lifetime{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:8px 10px;background:var(--ops-soft);border:1px solid var(--ops-line);border-radius:5px}
+.mold-lifetime>div{display:flex;flex-direction:column;gap:3px;font-size:13px;font-variant-numeric:tabular-nums}
+.mold-lifetime strong{font-size:11px;font-weight:500;color:var(--ops-muted)}
+#detailBody .mold-sheet-group .mold-section-title{margin:8px 0;font-size:12px}
+#detailBody .mold-detail-table{margin:6px 0}
+#detailBody .mold-sheet-group table{min-width:600px}
+#detailBody .mold-sheet-group h3.mold-section-title:first-child{display:none}
+@media(max-width:1100px){.mold-sheet-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

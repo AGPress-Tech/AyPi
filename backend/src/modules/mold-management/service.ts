@@ -40,7 +40,23 @@ export function saveMoldEntity(input:any,actor:string){return mutation(actor,nam
  const code=text(input.code,128).toUpperCase();if(!code)fail('Il codice è obbligatorio.');
  if(rows('SELECT id FROM mold_entities WHERE code=? COLLATE NOCASE AND COALESCE(parent_id,\'\')=? AND id<>?',[code,parentId,before?.id||'']).length)fail('Codice già presente. Non sono ammesse copie dello stesso elemento.');
  const data=moldEntityData({...before?.data,...input.data});const next={...before,id:before?.id||randomUUID(),parentId:parentId||'',code,data,revision:(before?.revision||0)+1,archived:before?.archived||false,updatedAt:new Date().toISOString(),updatedBy:name};
- putEntity(next);event(next.id,null,name,before?'entity_edit':'entity_create',before,next);return next;
+ putEntity(next);event(next.id,null,name,before?'entity_edit':'entity_create',before,next);
+ if(input.constructionEntries!==undefined){
+  if(!Array.isArray(input.constructionEntries)||input.constructionEntries.length>6)fail('Registrazioni di sviluppo non valide.');
+  const phases=new Set<string>();
+  for(const entry of input.constructionEntries){
+   if(!entry||!moldPhases.some(([key])=>key===entry.phase)||phases.has(entry.phase))fail('Fase di sviluppo non valida o ripetuta.');
+   phases.add(entry.phase);saveTime({phase:entry.phase,hours:entry.hours,date:entry.date,clock:entry.clock,notes:entry.notes,entityId:next.id,requestId:'',scope:parentId?'component':'mold'},name);
+  }
+ }
+ if(input.constructionClosedDate!==undefined){
+  const date=validMoldDate(input.constructionClosedDate);
+  if(date&&date!==before?.constructionClosedDate){
+   const previous={...next};Object.assign(next,{constructionStatus:'closed',constructionClosedDate:date,constructionClosedAt:before?.constructionClosedAt||new Date().toISOString()});
+   putEntity(next);event(next.id,null,name,before?.constructionStatus==='closed'?'construction_date':'construction_close',previous,next);
+  }
+ }
+ return next;
 });}
 export function archiveMoldEntity(input:any,actor:string){return mutation(actor,name=>{
  const before=entity(text(input.id),false);revision(before,input);const ids=[before.id,...listMoldEntities().filter(x=>x.parentId===before.id).map(x=>x.id)];
@@ -57,7 +73,8 @@ export function saveMoldRequest(input:any,actor:string){return mutation(actor,na
  const at=new Date().toISOString(),next={...before,id:before?.id||randomUUID(),entityId:target.id,type,priority,notes:text(input.notes),status:before?.status||'open',revision:(before?.revision||0)+1,createdAt:before?.createdAt||at,createdBy:before?.createdBy||name,updatedAt:at,updatedBy:name};putRequest(next);event(target.id,next.id,name,before?'request_edit':'request_create',before,next);return next;
 });}
 export function solicitMoldRequest(input:any,actor:string){return mutation(actor,name=>{const target=request(text(input.id),true);event(target.entityId,target.id,name,'request_solicit',null,{note:text(input.note)});return target;});}
-export function saveMoldTime(input:any,actor:string){return mutation(actor,name=>{
+export function saveMoldTime(input:any,actor:string){return mutation(actor,name=>saveTime(input,name));}
+function saveTime(input:any,name:string){
  const before=input.id?rows('SELECT payload FROM mold_times WHERE id=?',[text(input.id)])[0]:null;if(input.id&&!before)throw notFound('Registrazione ore non trovata.');const old=before?decode(before):null;if(old)revision(old,input);
  const target=entity(old?.entityId||text(input.entityId,100));if(target.parentId)entity(target.parentId);
  const requestId=old?.requestId??text(input.requestId,100),work=requestId?request(requestId,!old):null;
@@ -69,7 +86,7 @@ export function saveMoldTime(input:any,actor:string){return mutation(actor,name=
  const next={...old,id:old?.id||randomUUID(),entityId:target.id,requestId,phase,clock,scope,hours:moldHours(input.hours),date:validMoldDate(input.date),notes:text(input.notes),operator:old?.operator||name,revision:(old?.revision||0)+1,voided:old?.voided||false,updatedAt:new Date().toISOString(),updatedBy:name};
  getSqliteDatabase().run('INSERT INTO mold_times(id,entity_id,request_id,revision,voided,payload) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,voided=excluded.voided,payload=excluded.payload',[next.id,target.id,requestId||null,next.revision,next.voided?1:0,JSON.stringify(next)]);
  if(work&&work.status==='open')putRequest({...work,status:'in_progress',revision:work.revision+1,updatedAt:next.updatedAt,updatedBy:name});event(target.id,requestId||null,name,old?'time_edit':'time_create',old,next);return next;
-});}
+}
 export function voidMoldTime(input:any,actor:string){return mutation(actor,name=>{const row=rows('SELECT payload FROM mold_times WHERE id=?',[text(input.id)])[0];if(!row)throw notFound('Registrazione non trovata.');const before=decode(row);revision(before,input);const after={...before,voided:true,revision:before.revision+1,updatedAt:new Date().toISOString(),updatedBy:name};getSqliteDatabase().run('UPDATE mold_times SET voided=1,revision=?,payload=? WHERE id=?',[after.revision,JSON.stringify(after),after.id]);event(after.entityId,after.requestId||null,name,'time_void',before,after);return after;});}
 export function closeMoldRequest(input:any,actor:string){return mutation(actor,name=>{
  const before=request(text(input.id),true);revision(before,input);if(!['closed','cancelled'].includes(input.status))fail('Stato finale non valido.');
@@ -103,7 +120,7 @@ export function moldNotifications(profileId:string){schema();if(!moldNotificatio
  items.sort((a,b)=>(moldPriorities.indexOf(a.priority)<0?3:moldPriorities.indexOf(a.priority))-(moldPriorities.indexOf(b.priority)<0?3:moldPriorities.indexOf(b.priority)));
  return {items,token:items.map(x=>`${x.id}:${x.revision}:${x.solicits[0]?.id||0}`).join('|')};
 }
-export function moldSnapshot(){return {entities:listMoldEntities(),requests:listMoldRequests(),times:listMoldTimes(),totals:moldTotals(),solicitCounts:Object.fromEntries(rows("SELECT request_id,COUNT(*) AS total FROM mold_events WHERE action='request_solicit' GROUP BY request_id").map(row=>[row.request_id,row.total])),notificationSettings:moldNotificationSettings(),profiles:(loadWorkstationProfiles() as any).profiles||[],importIssues:rows('SELECT payload FROM mold_import_issues').map(decode)};}
+export function moldSnapshot(){return {capabilities:{progressiveSheet:1,moldFolders:1,liveAnnual:1},entities:listMoldEntities(),requests:listMoldRequests(),times:listMoldTimes(),totals:moldTotals(),solicitCounts:Object.fromEntries(rows("SELECT request_id,COUNT(*) AS total FROM mold_events WHERE action='request_solicit' GROUP BY request_id").map(row=>[row.request_id,row.total])),notificationSettings:moldNotificationSettings(),profiles:(loadWorkstationProfiles() as any).profiles||[],importIssues:rows('SELECT payload FROM mold_import_issues').map(decode)};}
 export function finishMoldConstruction(input:any,actor:string){return mutation(actor,name=>{
  const before=entity(text(input.id));revision(before,input);if(!['close','reopen'].includes(input.operation))fail('Operazione non valida.');
  const next={...before,constructionStatus:input.operation==='close'?'closed':'open',constructionClosedDate:input.operation==='close'?validMoldDate(input.date):'',constructionClosedAt:input.operation==='close'?new Date().toISOString():'',revision:before.revision+1,updatedBy:name,updatedAt:new Date().toISOString()};

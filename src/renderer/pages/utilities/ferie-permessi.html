@@ -16,7 +16,6 @@
   <link rel="stylesheet" href="../../styles/utilities/ferie-permessi-operations-bluearchive-style.css" />
   <link rel="stylesheet" href="../../styles/utilities/agpress-scripted-splash-scopes.css" />
   <link rel="stylesheet" href="../../styles/utilities/agpress-scripted-splash.css" />
-  <link rel="stylesheet" href="../../styles/utilities/agpress-login-style.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons" />
   <link rel="stylesheet" href="../../styles/utilities/aypi-module-brand.css" />
   <link rel="stylesheet" href="../../styles/utilities/aypi-operations-ui.css" />
@@ -726,15 +725,15 @@
   </div>
 
   <div class="fp-modal is-hidden" id="fp-approve-modal" data-aypi-login aria-hidden="true">
-    <div class="fp-modal__card fp-modal__card--tech aypi-login-dialog aypi-login-embedded" role="dialog" aria-modal="true" aria-labelledby="fp-approve-title" aria-describedby="fp-approve-desc">
+    <div class="fp-modal__card aypi-login-dialog aypi-login-embedded" role="dialog" aria-modal="true" aria-labelledby="fp-approve-title" aria-describedby="fp-approve-desc">
       <div class="fp-login-identity-content">
-        <div class="fp-login-identity-heading aypi-login-header"><span class="aypi-module-logo" role="img" aria-label="AyPi"><span class="aypi-module-logo__ay">Ay</span><span class="aypi-module-logo__pi">Pi</span><span class="aypi-module-logo__halo"></span><span class="aypi-module-logo__slash"></span></span><div class="aypi-login-title"><div class="eyebrow">ACCESSO AMMINISTRATORE</div><h3 id="fp-approve-title">Approva richiesta</h3></div><button type="button" class="fp-btn fp-btn--ghost aypi-login-close" id="fp-approve-cancel" aria-label="Annulla accesso">&#215;</button></div>
+        <div class="aypi-login-header"><span class="aypi-module-logo" role="img" aria-label="AyPi"><span class="aypi-module-logo__ay">Ay</span><span class="aypi-module-logo__pi">Pi</span><span class="aypi-module-logo__halo"></span><span class="aypi-module-logo__slash"></span></span><div class="aypi-login-title"><div class="eyebrow">ACCESSO AMMINISTRATORE</div><h3 id="fp-approve-title">Calendar</h3></div><button type="button" class="aypi-login-close" id="fp-approve-cancel" aria-label="Annulla accesso">&#215;</button></div>
         <p id="fp-approve-desc">Inserisci la password per confermare.</p>
         <label class="fp-login-admin-field is-hidden" id="fp-login-admin-field" for="fp-login-admin-name">
           <span>Amministratore</span>
           <select id="fp-login-admin-name" class="fp-field__input" autocomplete="username"></select>
         </label>
-        <label class="fp-login-password-field" for="fp-approve-password">
+        <label class="aypi-login-password-field" for="fp-approve-password">
           <span>Password</span>
           <input type="password" id="fp-approve-password" placeholder="Password" autocomplete="current-password" />
         </label>
@@ -744,8 +743,8 @@
         <button type="button" class="fp-link-btn is-hidden" id="fp-approve-recover">
           Recupero password?
         </button>
-        <div class="fp-actions fp-actions--modal dialog-actions">
-          <button type="button" class="fp-btn fp-btn--primary" id="fp-approve-confirm">
+        <div class="dialog-actions">
+          <button type="button" class="primary" id="fp-approve-confirm">
             Conferma
           </button>
         </div>

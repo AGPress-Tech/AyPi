@@ -1,5 +1,6 @@
 import "./modules/stdio-errors";
 import { installWindowDialogFocusRecovery } from "./modules/dialog-focus-recovery";
+import { installWindowTableColumnResize } from "./modules/table-column-resize";
 import { installStationLaunchGuards } from "./modules/workstations";
 import {
     app,
@@ -369,6 +370,7 @@ app.whenReady().then(() => {
 app.on("browser-window-created", (_event, win) => {
     if (!win || !win.webContents) return;
     installWindowDialogFocusRecovery(win);
+    installWindowTableColumnResize(win);
     applyInterfaceIconToWindow(win);
     const focusWindowContents = () => {
         if (win.isDestroyed() || win.webContents.isDestroyed()) return;

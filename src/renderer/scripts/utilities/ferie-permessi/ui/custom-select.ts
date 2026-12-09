@@ -77,7 +77,9 @@ function syncCustomSelect(selectEl: HTMLSelectElement) {
 let customSelectId = 0;
 
 function ensureCustomSelect(selectEl: HTMLSelectElement) {
-    if (!selectEl) return;
+    // Login fields use the same native selects as the other AyPi modules.
+    // Calendar's generic conversion must never turn them into filter popovers.
+    if (!selectEl || selectEl.closest('.aypi-login-dialog,[data-aypi-login]')) return;
     if (!selectEl.id) {
         customSelectId += 1;
         selectEl.id = `fp-custom-select-${customSelectId}`;
