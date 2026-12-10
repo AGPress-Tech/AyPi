@@ -37,7 +37,6 @@ export function resolveMoldImportIssue(input:any,actor:string){
   if(issue.type==='flags'){
    const index=Number(input.flagIndex);if(!Number.isInteger(index)||!issue.raw[index])throw badRequest('Selezionare la segnalazione da associare.');
    const target=moldStore.entity(text(input.entityId)),root=target.parentId||target.id;if(root!==issue.entityId)throw badRequest('Selezionare lo stampo originale o uno dei suoi componenti.');
-   if(moldStore.rows("SELECT id FROM mold_requests WHERE entity_id=? AND status IN ('open','in_progress')",[target.id]).length)throw badRequest('Esiste già una richiesta aperta per questo elemento.');
    const flag=issue.raw[index],work={id:randomUUID(),entityId:target.id,type:flag.type,priority:moldPriorities.includes(flag.priority)?flag.priority:'',notes:text(flag.notes),status:'open',revision:1,createdBy:name,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};moldStore.putRequest(work);
    const remaining={...issue,raw:issue.raw.filter((_flag:any,i:number)=>i!==index)};if(remaining.raw.length)db.run('UPDATE mold_import_issues SET payload=? WHERE id=?',[JSON.stringify(remaining),issue.id]);else db.run('DELETE FROM mold_import_issues WHERE id=?',[issue.id]);moldStore.event(target.id,work.id,name,'import_reconcile',issue,work);return work;
   }

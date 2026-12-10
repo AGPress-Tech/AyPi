@@ -1,5 +1,5 @@
 const esc=(v:any)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
-const number=(n:any)=>n==null?'—':Number(n).toLocaleString('it-IT',{maximumFractionDigits:3});
+const number=(n:any)=>n==null?'—':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2});
 export function renderMoldAnnualView(annual:any,kind:string,scope:string){
  const progress=scope==='in-progress',report=progress?annual.report.inProgress:annual.report;
  if(!report)return '<p>Per questa analisi occorre aggiornare il backend AyPi.</p>';

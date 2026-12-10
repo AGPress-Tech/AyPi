@@ -11,7 +11,8 @@ function schema(){getSqliteDatabase().exec(`
  CREATE UNIQUE INDEX IF NOT EXISTS mold_root_code ON mold_entities(code COLLATE NOCASE) WHERE parent_id IS NULL;
  CREATE UNIQUE INDEX IF NOT EXISTS mold_component_code ON mold_entities(parent_id,code COLLATE NOCASE) WHERE parent_id IS NOT NULL;
  CREATE TABLE IF NOT EXISTS mold_requests(id TEXT PRIMARY KEY,entity_id TEXT NOT NULL,status TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL);
- CREATE UNIQUE INDEX IF NOT EXISTS mold_one_open_request ON mold_requests(entity_id) WHERE status IN ('open','in_progress');
+ DROP INDEX IF EXISTS mold_one_open_request;
+ CREATE INDEX IF NOT EXISTS mold_requests_entity_status ON mold_requests(entity_id,status);
  CREATE TABLE IF NOT EXISTS mold_times(id TEXT PRIMARY KEY,entity_id TEXT NOT NULL,request_id TEXT,revision INTEGER NOT NULL,voided INTEGER NOT NULL DEFAULT 0,payload TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS mold_events(id INTEGER PRIMARY KEY AUTOINCREMENT,entity_id TEXT,request_id TEXT,at TEXT NOT NULL,actor TEXT NOT NULL,action TEXT NOT NULL,payload TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS mold_settings(id TEXT PRIMARY KEY,revision INTEGER NOT NULL,payload TEXT NOT NULL);
@@ -69,7 +70,6 @@ export function saveMoldRequest(input:any,actor:string){return mutation(actor,na
  const type=text(input.type||before?.type,30);if(!moldWorkTypes.some(([key])=>key===type&&key!=='construction'))fail('Tipo di intervento non valido.');
  if(before&&before.type!==type)fail('Annullare la richiesta prima di cambiarne il tipo.');
  const priority=text(input.priority,30);if(priority&&!moldPriorities.includes(priority))fail('Priorità non valida.');
- if(rows("SELECT id FROM mold_requests WHERE entity_id=? AND status IN ('open','in_progress') AND id<>?",[target.id,before?.id||'']).length)fail('Esiste già una richiesta aperta per questo elemento.');
  const at=new Date().toISOString(),next={...before,id:before?.id||randomUUID(),entityId:target.id,type,priority,notes:text(input.notes),status:before?.status||'open',revision:(before?.revision||0)+1,createdAt:before?.createdAt||at,createdBy:before?.createdBy||name,updatedAt:at,updatedBy:name};putRequest(next);event(target.id,next.id,name,before?'request_edit':'request_create',before,next);return next;
 });}
 export function solicitMoldRequest(input:any,actor:string){return mutation(actor,name=>{const target=request(text(input.id),true);event(target.entityId,target.id,name,'request_solicit',null,{note:text(input.note)});return target;});}
@@ -96,7 +96,6 @@ export function closeMoldRequest(input:any,actor:string){return mutation(actor,n
 });}
 export function reopenMoldRequest(input:any,actor:string){return mutation(actor,name=>{
  const before=request(text(input.id));revision(before,input);if(!['closed','cancelled'].includes(before.status))fail('La richiesta è già aperta.');const target=entity(before.entityId);if(target.parentId)entity(target.parentId);
- if(rows("SELECT id FROM mold_requests WHERE entity_id=? AND status IN ('open','in_progress')",[target.id]).length)fail('Esiste già una richiesta aperta per questo elemento.');
  const after={...before,status:'open',closedDate:'',closedAt:'',closedBy:'',revision:before.revision+1,updatedAt:new Date().toISOString(),updatedBy:name};putRequest(after);event(target.id,before.id,name,'request_reopen',before,after);return after;
 });}
 export function moldHistory(id:string){schema();const target=entity(id,false),ids=target.parentId?[id]:[id,...listMoldEntities().filter(item=>item.parentId===id).map(item=>item.id)];return rows(`SELECT * FROM mold_events WHERE entity_id IN (${ids.map(()=>'?').join(',')}) ORDER BY id DESC`,ids).map(row=>({...row,...JSON.parse(row.payload),payload:undefined}));}

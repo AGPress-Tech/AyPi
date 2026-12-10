@@ -713,7 +713,7 @@ function drawChart(c: CustomerChart) {
                     callbacks: {
                         label: (ctx) => {
                             if (!active)
-                                return `${ctx.dataset.label}: ${num(Number(ctx.raw), 4)}`;
+                                return `${ctx.dataset.label}: ${num(Number(ctx.raw), ["netAmount", "value", "newArticleValue", "weightedPrice"].includes(c.metric) ? 2 : 4)}`;
                             const s = (ctx.dataset as any).sourceSeries,
                                 b =
                                     kind === "doughnut"
@@ -727,8 +727,8 @@ function drawChart(c: CustomerChart) {
                             return b
                                 ? [
                                       b.series,
-                                      `Totale: ${num(b.value, 4)}`,
-                                      `Selezione: ${num(selectedLookup.get(bucketId(b.key, b.series)) ?? 0, 4)}`,
+                                      `Totale: ${num(b.value, ["netAmount", "value", "newArticleValue", "weightedPrice"].includes(c.metric) ? 2 : 4)}`,
+                                      `Selezione: ${num(selectedLookup.get(bucketId(b.key, b.series)) ?? 0, ["netAmount", "value", "newArticleValue", "weightedPrice"].includes(c.metric) ? 2 : 4)}`,
                                   ]
                                 : "";
                         },
@@ -1566,7 +1566,7 @@ function cell(row: any, c: Column) {
         return measureMarkup(v, c.key.includes("net") ? 2 : 4);
     if (c.kind === "date") return esc(date(v));
     if (c.kind === "bool") return v == null ? "—" : v ? "Sì" : "No";
-    if (c.kind === "number" || c.kind === "money") return num(v, 20);
+    if (c.kind === "number" || c.kind === "money") return num(v, c.kind === "money" ? 2 : 20);
     if (c.kind === "status")
         return `<span class="state-badge ${v === "Scaduto" ? "overdue" : v === "Consegnato" ? "delivered" : ""}">${esc(v)}</span>`;
     return esc(v ?? "—");

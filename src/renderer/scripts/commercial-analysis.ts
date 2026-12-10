@@ -58,7 +58,7 @@ function selectArea(id: string) {
 function rowMarkup(row: any) {
     return `<tr>${OVERVIEW_CHECKS[check().value as OverviewCheck].columns.map(column => {
         const value = row[column.key]; let attrs = "", content = esc(value ?? "—");
-        if (column.kind === "number") content = esc((column.key === "price" || column.key.startsWith("discount")) && value != null ? new Intl.NumberFormat("it-IT", { maximumFractionDigits: 20 }).format(Number(value)) : formatDocumentQuantity(value));
+        if (column.kind === "number") content = esc((column.key === "price" || column.key.startsWith("discount")) && value != null ? new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 }).format(Number(value)) : formatDocumentQuantity(value));
         if (column.kind === "date") content = value ? esc(String(value).slice(0, 10).split("-").reverse().join("/")) : "—";
         if (column.key === "article" && value) {
             attrs = ` data-analysis-article="${esc(value)}"`;

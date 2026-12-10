@@ -29,7 +29,7 @@ export function mountCustomerPriceList(host: HTMLElement, changed: () => void) {
     const visibleFields = () => fields.filter(field => selected.has(field.key));
     const markup = (row: any) => `<tr>${visibleFields().map(field => {
         const value = row[field.key]; let text = value == null || value === "" ? "—" : String(value);
-        if (value != null && field.kind === "number") text = new Intl.NumberFormat("it-IT", { maximumFractionDigits: field.key === "price" || field.key.startsWith("discount") ? 20 : 3 }).format(Number(value));
+        if (value != null && field.kind === "number") text = new Intl.NumberFormat("it-IT", { maximumFractionDigits: field.key === "price" || field.key.startsWith("discount") ? 2 : 3 }).format(Number(value));
         if (value && field.kind === "date") text = String(value).slice(0, 10).split("-").reverse().join("/");
         return `<td title="${esc(value)}"${field.key === "article" && value ? ` data-analysis-article="${esc(value)}"` : ""} class="${field.kind === "number" ? "numeric" : ""}">${esc(text)}</td>`;
     }).join("")}</tr>`;

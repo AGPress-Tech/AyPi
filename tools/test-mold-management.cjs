@@ -3,14 +3,16 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'aypi-molds-'));Object.assign(pr
 const db=require('../backend-dist/shared/db/sqlite'),service=require('../backend-dist/modules/mold-management/service');
 (async()=>{try{
  await db.initializeSqliteDatabase();
+ // Simulate a database created before multiple requests per target were allowed.
+ db.getSqliteDatabase().exec("CREATE TABLE mold_requests(id TEXT PRIMARY KEY,entity_id TEXT NOT NULL,status TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL); CREATE UNIQUE INDEX mold_one_open_request ON mold_requests(entity_id) WHERE status IN ('open','in_progress');");
  assert.throws(()=>service.saveMoldEntity({code:'0010'},'guest'),/dipendente/);assert.throws(()=>service.saveMoldEntity({code:''},'Test'),/obbligatorio/);
  const mold=service.saveMoldEntity({code:'0010'},'Operatore Uno');assert.equal(mold.code,'0010');assert.deepEqual(mold.data,{});assert.throws(()=>service.saveMoldEntity({code:'0010'},'Operatore Due'),/copie/);
  const component=service.saveMoldEntity({code:'P02',parentId:mold.id,data:{componentType:'Punzone'}},'Operatore Due');assert.throws(()=>service.saveMoldEntity({code:'SUB',parentId:component.id},'Test'),/appartenere/);
  service.saveMoldTime({entityId:mold.id,phase:'design',clock:'operator',hours:'1,5',date:'2026-01-30'},'Operatore Uno');
  service.saveMoldTime({entityId:component.id,phase:'center',clock:'machine',hours:2,date:'2026-01-30'},'Operatore Due');assert.equal(service.moldTotals(mold.id).lifetime,3.5);
  const work=service.saveMoldRequest({entityId:mold.id,type:'reconstruction',priority:'Alta'},'Operatore Uno');
- assert.throws(()=>service.saveMoldRequest({entityId:mold.id,type:'modification'},'Operatore Due'),/già una richiesta/);
- const componentWork=service.saveMoldRequest({entityId:component.id,type:'modification'},'Operatore Due');assert.equal(service.listMoldRequests().length,2);
+ const parallel=service.saveMoldRequest({entityId:mold.id,type:'modification'},'Operatore Due');assert.notEqual(parallel.id,work.id);service.closeMoldRequest({...parallel,status:'cancelled'},'Operatore Due');
+ const componentWork=service.saveMoldRequest({entityId:component.id,type:'modification'},'Operatore Due');assert.equal(service.listMoldRequests().filter(work=>['open','in_progress'].includes(work.status)).length,2);
  assert.throws(()=>service.saveMoldTime({entityId:mold.id,requestId:componentWork.id,hours:3},'Operatore Uno'),/altro elemento/);
  assert.throws(()=>service.saveMoldTime({entityId:'missing',hours:3},'Operatore Uno'),/non trovato/);
  const time=service.saveMoldTime({entityId:mold.id,requestId:work.id,phase:'wire',clock:'machine',hours:4,date:'2026-01-31'},'Operatore Uno');
@@ -38,7 +40,7 @@ const db=require('../backend-dist/shared/db/sqlite'),service=require('../backend
  service.saveMoldTime({...service.listMoldTimes().find(x=>x.requestId===cross.id),hours:9},'Another operator');assert.equal(annual.buildMoldAnnual(2026).report.records.find(x=>x.id===cross.id).design,9,'Annual report updates after corrections');
  assert.throws(()=>annual.saveMoldAnnual({...savedAnnual,operation:'freeze'},'Test'),/si aggiornano sempre/);
  assert.throws(()=>service.saveMoldTime({entityId:component.id,hours:-2},'Test'),/non negative/);assert.throws(()=>service.saveMoldEntity({...completed,data:{createdDate:'2026-02-30'}},'Test'),/Data/);
- const closedWork=service.listMoldRequests().find(x=>x.id===work.id),reopened=service.reopenMoldRequest(closedWork,'Test');assert.equal(reopened.status,'open');assert.throws(()=>service.reopenMoldRequest(service.listMoldRequests().find(x=>x.id===cross.id),'Test'),/già una richiesta/);service.closeMoldRequest({...reopened,status:'cancelled'},'Test');
+ const closedWork=service.listMoldRequests().find(x=>x.id===work.id),reopened=service.reopenMoldRequest(closedWork,'Test');assert.equal(reopened.status,'open');const reopenedCross=service.reopenMoldRequest(service.listMoldRequests().find(x=>x.id===cross.id),'Test');assert.equal(reopenedCross.status,'open');service.closeMoldRequest({...reopenedCross,status:'closed',date:'2026-01-03'},'Test');service.closeMoldRequest({...reopened,status:'cancelled'},'Test');
  const ownership=require('../backend-dist/shared/storage/backup-data');assert(ownership.ownedTable(ownership.backupModules.find(x=>x.id==='mold-management'),'mold_annual'));
  // The progressive sheet saves its technical fields and phase entries atomically.
  const draft={code:'SHEET-NEW',data:{priority:'Alta',arms:{'1':'Avanti','2':'90 gradi'},componentType:'Attrezzatura futura',createdDate:'2026-12-09',designedDate:'2026-12-08',thermal:'Bonifica'},constructionEntries:[{phase:'design',hours:'1,5',date:'2026-12-09',clock:'operator'},{phase:'wire',hours:2,date:'2026-12-09',clock:'machine'}]};
@@ -49,5 +51,20 @@ const db=require('../backend-dist/shared/db/sqlite'),service=require('../backend
  const finished=service.finishMoldConstruction({...sheet,operation:'close',date:'2026-12-09'},'Tecnico');assert.throws(()=>service.saveMoldEntity({...finished,data:{notes:'Should roll back'},constructionEntries:[{phase:'cam',hours:1}]},'Tecnico'),/conclusa/);assert(!service.listMoldEntities().find(x=>x.id===sheet.id).data.notes);
  const beforeRestart=service.moldTotals(mold.id).lifetime;
  db.closeSqliteDatabase();await db.initializeSqliteDatabase();assert.equal(service.listMoldEntities().length,4);assert.equal(service.moldTotals(mold.id).lifetime,beforeRestart);assert.equal(service.moldNotifications('default').items.length,1);
- console.log('OK: mold/component identities, code-only business fields, one active request per target, independent component work, progressive multi-operator hours, construction/intervention/lifetime totals, data updates, solicitations, station recipients, concurrency and persistence.');
+ const baseline=service.moldTotals(mold.id).lifetime;
+ const concurrent=['rework','reconstruction','rework'].map(type=>service.saveMoldRequest({entityId:mold.id,type,notes:'Distinct concurrent request'},'Test'));
+ concurrent.forEach((work,i)=>service.saveMoldTime({entityId:mold.id,requestId:work.id,phase:'wire',clock:'machine',hours:i+1,date:'2026-12-10'},'Test'));
+ assert.equal(service.moldTotals(mold.id).lifetime,baseline+6,'Each request contributes its own hours exactly once');
+ const latest=id=>service.listMoldRequests().find(work=>work.id===id);
+ service.closeMoldRequest({...latest(concurrent[0].id),status:'closed',date:'2025-12-31'},'Test');
+ service.closeMoldRequest({...latest(concurrent[1].id),status:'closed',date:'2026-12-10'},'Test');
+ assert.equal(latest(concurrent[2].id).status,'in_progress','Closing one request leaves other requests active');
+ assert.equal(annual.buildMoldAnnual(2025).report.records.find(row=>row.id===concurrent[0].id).total,1);
+ assert.equal(annual.buildMoldAnnual(2026).report.records.find(row=>row.id===concurrent[1].id).total,2);
+ assert.equal(annual.buildMoldAnnual(2026).report.inProgress.records.find(row=>row.id===concurrent[2].id).total,3);
+ const reopenedParallel=service.reopenMoldRequest(latest(concurrent[0].id),'Test');assert.equal(reopenedParallel.status,'open');
+ const editedParallel=service.saveMoldRequest({...reopenedParallel,notes:'Edited while another request remains active'},'Test');assert.equal(editedParallel.notes,'Edited while another request remains active');
+ db.closeSqliteDatabase();await db.initializeSqliteDatabase();assert.equal(service.moldTotals(mold.id).lifetime,baseline+6);assert.equal(latest(concurrent[0].id).status,'open');assert.equal(latest(concurrent[2].id).status,'in_progress');
+ assert.equal(service.moldStore.rows("SELECT name FROM sqlite_master WHERE type='index' AND name='mold_one_open_request'").length,0,'Old unique index is removed during upgrade');
+ console.log('OK: mold/component identities, code-only fields, migrated concurrent requests including same type, independent hours/closure/annual attribution, notifications, concurrency and persistence.');
 }finally{db.closeSqliteDatabase();}})().catch(error=>{console.error(error);process.exitCode=1;});

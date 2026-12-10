@@ -167,7 +167,7 @@ const format = (row: Row, c: { key: string; kind: string }) => {
     return v == null || v === ""
         ? "—"
         : c.kind === "number"
-          ? num(v, /price/i.test(c.key) ? 4 : 3)
+          ? num(v, /price|amount|value/i.test(c.key) ? 2 : 3)
           : c.kind === "date"
             ? String(v).slice(0, 10).split("-").reverse().join("/")
             : String(v);
@@ -250,7 +250,7 @@ function supplierMarkup(groups: SupplierSummary[], columns: typeof COLUMNS) {
                                     ? group.amounts
                                           .map(
                                               (a) =>
-                                                  `<div>${num(a.value)} ${esc(a.currency || "Valuta non indicata")}${a.partial ? " *" : ""}</div>`,
+                                                  `<div>${num(a.value, 2)} ${esc(a.currency || "Valuta non indicata")}${a.partial ? " *" : ""}</div>`,
                                           )
                                           .join("")
                                     : c.key === "currency" &&

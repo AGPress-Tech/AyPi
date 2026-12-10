@@ -21,7 +21,7 @@ const esc = (v: unknown) =>
 const number = (v: unknown) =>
     v == null
         ? "—"
-        : new Intl.NumberFormat("it-IT", { maximumFractionDigits: 20 }).format(
+        : new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 }).format(
               Number(v),
           );
 const quantityColumns = new Set(["quantity", "deliveredQuantity", "residual"]);

@@ -16,7 +16,7 @@ const esc = (v: unknown) =>
 const num = (v: unknown) =>
     v == null
         ? "—"
-        : new Intl.NumberFormat("it-IT", { maximumFractionDigits: 20 }).format(
+        : new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 }).format(
               Number(v),
           );
 const quantityFormat = new Intl.NumberFormat("it-IT", {

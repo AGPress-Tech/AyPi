@@ -94,7 +94,7 @@ const euro = (value: number, digits = 2) =>
     new Intl.NumberFormat("it-IT", {
         style: "currency",
         currency: "EUR",
-        maximumFractionDigits: digits,
+        maximumFractionDigits: Math.min(digits, 2),
     }).format(value);
 const compact = (value: number) =>
     new Intl.NumberFormat("it-IT", {

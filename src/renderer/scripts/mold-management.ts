@@ -10,7 +10,7 @@ import { confirmDiscardChanges } from '../modules/confirm-discard';
 import { installDialogFocusRecovery } from '../modules/dialog-focus-recovery';
 const ipc=require('electron').ipcRenderer,$=(id:string)=>document.getElementById(id) as any;
 const esc=(value:any)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
-const number=(n:any)=>n==null?'—':Number(n).toLocaleString('it-IT',{maximumFractionDigits:3}),date=(v:string)=>v?v.slice(0,10).split('-').reverse().join('/'):'—';
+const number=(n:any)=>n==null?'—':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2}),date=(v:string)=>v?v.slice(0,10).split('-').reverse().join('/'):'—';
 const typeLabel=(type:string)=>moldWorkTypes.find(([key])=>key===type)?.[1]||type,statusLabel=(value:string)=>({open:'Aperta',in_progress:'In lavorazione',closed:'Conclusa',cancelled:'Annullata'})[value]||value;
 let state:any={entities:[],requests:[],times:[],totals:{},profiles:[],importIssues:[]},actor='',groups:Record<string,string[]>={},tab='registry',busy=false,detailId='',annual:any=null,baseline='',submit:((data:any)=>Promise<void>)|null=null;
 let generation=0,backgroundLoading=false,backgroundError='';
@@ -91,7 +91,7 @@ function editEntity(item:any={},parentId=''){
  $('editDialog').classList.add('mold-sheet-edit');mountMoldNavigation($('fields'),$('editNavigation'));
 }
 function editRequest(item:any={},entityId=''){
- form(item.id?'Modifica segnalazione':'Segnala lavorazione',field('entityId','Codice stampo / componente',item.entityId||entityId,'select',entityOptions(),true)+field('type','Lavorazione',item.type||'modification','select',moldWorkTypes.filter(([key])=>key!=='construction').map(x=>[...x]))+field('priority','Priorità',item.priority||'','select',['',...moldPriorities])+field('notes','Segnalazione',item.notes||'','textarea'),async values=>{await api('requests',{item:{...item,...values}});},'Una sola richiesta aperta per ciascun elemento. I componenti possono avere richieste indipendenti.');
+ form(item.id?'Modifica segnalazione':'Segnala lavorazione',field('entityId','Codice stampo / componente',item.entityId||entityId,'select',entityOptions(),true)+field('type','Lavorazione',item.type||'modification','select',moldWorkTypes.filter(([key])=>key!=='construction').map(x=>[...x]))+field('priority','Priorità',item.priority||'','select',['',...moldPriorities])+field('notes','Segnalazione',item.notes||'','textarea'),async values=>{await api('requests',{item:{...item,...values}});},'Lo stesso stampo o componente può avere più richieste aperte. Ogni richiesta mantiene separate lavorazioni, ore e conclusione.');
  if(item.id){$('fields').querySelector('[name=entityId]').disabled=true;$('fields').querySelector('[name=type]').disabled=true;}
 }
 function editTime(item:any={},entityId='',requestId=''){

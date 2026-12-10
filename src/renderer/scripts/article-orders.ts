@@ -48,7 +48,7 @@ const escape = (value: unknown) =>
 const number = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 });
 const price = new Intl.NumberFormat("it-IT", {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 6,
+    maximumFractionDigits: 2,
 });
 const groups = [
     {
@@ -326,8 +326,8 @@ function format(row: any, col: ArticleDocumentColumn) {
         return escape(
             (col.decimals !== undefined || col.maxDecimals !== undefined
                 ? new Intl.NumberFormat("it-IT", {
-                      minimumFractionDigits: col.decimals ?? 0,
-                      maximumFractionDigits: col.decimals ?? col.maxDecimals,
+                      minimumFractionDigits: col.kind === "money" ? Math.min(col.decimals ?? 0, 2) : col.decimals ?? 0,
+                      maximumFractionDigits: col.kind === "money" ? Math.min(col.decimals ?? col.maxDecimals ?? 2, 2) : col.decimals ?? col.maxDecimals,
                   })
                 : col.kind === "money"
                   ? price
