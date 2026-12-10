@@ -65,7 +65,12 @@ export function validateAnalysisContext(value: unknown): AnalysisContext {
     if (
         (clean.documentKind &&
             !["order", "offer"].includes(clean.documentKind)) ||
-        [clean.documentId, clean.purchaseOrderId, clean.productionOrderId, clean.contractId].some(id => id && !/^\d{1,10}$/.test(id))
+        [
+            clean.documentId,
+            clean.purchaseOrderId,
+            clean.productionOrderId,
+            clean.contractId,
+        ].some((id) => id && !/^\d{1,10}$/.test(id))
     )
         throw Error("Documento non valido.");
     return clean;

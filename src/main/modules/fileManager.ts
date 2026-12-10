@@ -8,7 +8,10 @@ import { registerProcessingCyclesIpc } from "./processing-cycles/ipc";
 
 import { ipcMain, dialog, shell, BrowserWindow, app, screen } from "electron";
 import path from "path";
-import { revealThemedWindow, setEngineeringWindowTheme } from "./file-manager/themed-window";
+import {
+    revealThemedWindow,
+    setEngineeringWindowTheme,
+} from "./file-manager/themed-window";
 import fs from "fs";
 import log from "electron-log";
 import {
@@ -56,7 +59,10 @@ import { registerTurningAnalysisIpc } from "./turning-analysis/ipc";
 import { registerCustomerAnalysisIpc } from "./customer-analysis/ipc";
 import { registerBarContractsIpc } from "./bar-contracts/ipc";
 import { registerBomAnalysisIpc } from "./bom-analysis/ipc";
-import { registerAnalysisNavigation, registerAnalysisTarget } from "./analysis-navigation";
+import {
+    registerAnalysisNavigation,
+    registerAnalysisTarget,
+} from "./analysis-navigation";
 import {
     createProductManagerSessionState,
     registerProductManagerSessionIpc,
@@ -2271,8 +2277,16 @@ function openAdminManagerWindow(
     });
 }
 
-function openTransferAttrezzaggioWindow(mainWindow, options: { theme?: "standard" | "bluearchive" } = {}) {
-    const theme = options.theme === "bluearchive" ? "bluearchive" : options.theme === "standard" ? "standard" : interfaceIconTheme;
+function openTransferAttrezzaggioWindow(
+    mainWindow,
+    options: { theme?: "standard" | "bluearchive" } = {},
+) {
+    const theme =
+        options.theme === "bluearchive"
+            ? "bluearchive"
+            : options.theme === "standard"
+              ? "standard"
+              : interfaceIconTheme;
     if (isWindowAlive(transferAttrezzaggioWindow)) {
         setEngineeringWindowTheme(transferAttrezzaggioWindow, theme);
         showWindow(transferAttrezzaggioWindow);
@@ -2326,13 +2340,26 @@ function openTransferAttrezzaggioWindow(mainWindow, options: { theme?: "standard
 }
 
 function registerAttrezzaggioDestination(mainWindow: BrowserWindow) {
-    registerAnalysisTarget("attrezzaggio", async () => openTransferAttrezzaggioWindow(mainWindow),
-        event => isWindowAlive(transferAttrezzaggioWindow) && event.sender === transferAttrezzaggioWindow.webContents,
-        async () => false);
+    registerAnalysisTarget(
+        "attrezzaggio",
+        async () => openTransferAttrezzaggioWindow(mainWindow),
+        (event) =>
+            isWindowAlive(transferAttrezzaggioWindow) &&
+            event.sender === transferAttrezzaggioWindow.webContents,
+        async () => false,
+    );
 }
 
-function openRegistrazioniProgettazioneWindow(mainWindow: BrowserWindow, options: { theme?: "standard" | "bluearchive" } = {}) {
-    const theme = options.theme === "bluearchive" ? "bluearchive" : options.theme === "standard" ? "standard" : interfaceIconTheme;
+function openRegistrazioniProgettazioneWindow(
+    mainWindow: BrowserWindow,
+    options: { theme?: "standard" | "bluearchive" } = {},
+) {
+    const theme =
+        options.theme === "bluearchive"
+            ? "bluearchive"
+            : options.theme === "standard"
+              ? "standard"
+              : interfaceIconTheme;
     if (isWindowAlive(registrazioniProgettazioneWindow)) {
         setEngineeringWindowTheme(registrazioniProgettazioneWindow, theme);
         registrazioniProgettazioneWindow.maximize();
@@ -2544,8 +2571,13 @@ function setupFileManager(mainWindow) {
         getInterfaceIconPath,
     );
     const tooling = registerToolingIpc(mainWindow, getInterfaceIconPath);
-    registerQualityDocumentsIpc(mainWindow, getInterfaceIconPath, () => measurement.open());
-    const moldManagement=registerMoldManagementIpc(mainWindow,getInterfaceIconPath);
+    registerQualityDocumentsIpc(mainWindow, getInterfaceIconPath, () =>
+        measurement.open(),
+    );
+    const moldManagement = registerMoldManagementIpc(
+        mainWindow,
+        getInterfaceIconPath,
+    );
     const maintenance = registerMaintenanceIpc(
         mainWindow,
         getInterfaceIconPath,
@@ -3083,7 +3115,9 @@ function setupFileManager(mainWindow) {
         openTransferAttrezzaggioWindow(mainWindow, { theme: payload?.theme });
     });
     ipcMain.on("open-registrazioni-progettazione-window", (_event, payload) => {
-        openRegistrazioniProgettazioneWindow(mainWindow, { theme: payload?.theme });
+        openRegistrazioniProgettazioneWindow(mainWindow, {
+            theme: payload?.theme,
+        });
     });
     ipcMain.on("open-inventario-magazzino-window", (_event, payload) => {
         openInventarioMagazzinoWindow(mainWindow, {

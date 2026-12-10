@@ -1,7 +1,29 @@
-import { SpecialFilter, validateSpecialFilters, specialFilterMatcher } from "../analysis-special-filters";
-import { FilterModes, filterWithModes, validateFilterModes } from "../analysis-filter-modes";
-export const STOCK_FILTER_GROUPS = { scope: ["scope"], storages: ["storages"], ownership: ["ownership"], subjectKind: ["subjectKind"], unit: ["unit"], article: ["article", "exactArticle"], description: ["description"], subject: ["subject"], subjectCode: ["subjectCode"] };
-import { ColumnRule, validateColumnRules, matchesColumnRules } from "../analysis-column-rules";
+import {
+    SpecialFilter,
+    validateSpecialFilters,
+    specialFilterMatcher,
+} from "../analysis-special-filters";
+import {
+    FilterModes,
+    filterWithModes,
+    validateFilterModes,
+} from "../analysis-filter-modes";
+export const STOCK_FILTER_GROUPS = {
+    scope: ["scope"],
+    storages: ["storages"],
+    ownership: ["ownership"],
+    subjectKind: ["subjectKind"],
+    unit: ["unit"],
+    article: ["article", "exactArticle"],
+    description: ["description"],
+    subject: ["subject"],
+    subjectCode: ["subjectCode"],
+};
+import {
+    ColumnRule,
+    validateColumnRules,
+    matchesColumnRules,
+} from "../analysis-column-rules";
 import { sortByCriteria, SortCriterion } from "../analysis-sorting";
 export type StockPeriod = { year: number; period: number };
 export function validateStockPeriods(value: any): StockPeriod[] {
@@ -229,8 +251,12 @@ export function validateStockSearch(value: any): StockSearch {
     }
     if (!["", "customer", "supplier"].includes(clean.subjectKind))
         throw Error("Tipo soggetto non valido.");
-    clean.modes = validateFilterModes(value.modes, Object.keys(STOCK_FILTER_GROUPS));
-    if (value.special !== undefined) clean.special = validateSpecialFilters(value.special, STOCK_COLUMNS);
+    clean.modes = validateFilterModes(
+        value.modes,
+        Object.keys(STOCK_FILTER_GROUPS),
+    );
+    if (value.special !== undefined)
+        clean.special = validateSpecialFilters(value.special, STOCK_COLUMNS);
     clean.rules = validateColumnRules(value.rules, STOCK_COLUMNS);
     clean.sort = value.sort.map((c: any) => {
         if (
@@ -372,7 +398,14 @@ const norm = (v: any) =>
         .trim()
         .toLocaleLowerCase("it");
 export function filterStock(rows: StockRow[], input: StockSearch): StockRow[] {
-    if (input.modes && Object.keys(input.modes).length) return filterWithModes(rows, input, { ...emptyStockSearch(), scope: "all" as const }, STOCK_FILTER_GROUPS, (source, value) => filterStock([...source], value));
+    if (input.modes && Object.keys(input.modes).length)
+        return filterWithModes(
+            rows,
+            input,
+            { ...emptyStockSearch(), scope: "all" as const },
+            STOCK_FILTER_GROUPS,
+            (source, value) => filterStock([...source], value),
+        );
     const s = validateStockSearch(input);
     const matchesSpecial = specialFilterMatcher(s.special, STOCK_COLUMNS);
     return sortByCriteria(

@@ -327,7 +327,10 @@ export function registerSupplierEvaluationIpc(
                     path.join(app.getPath("temp"), "aypi-supplier-access-"),
                 ),
                 copy = path.join(folder, "source.accdb"),
-                temporaryScript = path.join(folder, "supplier-evaluation-access.ps1"),
+                temporaryScript = path.join(
+                    folder,
+                    "supplier-evaluation-access.ps1",
+                ),
                 output = path.join(folder, "source.json");
             try {
                 const file = getAddressEntry("moduli.openFornitori")?.path;

@@ -10,7 +10,10 @@ import { requestAypiBackend } from "../file-manager/backend-client";
 import { getAddressEntry } from "../file-manager/address-book";
 import { excelDateCell, formatExcelNumbers } from "../analysis-excel";
 import { validateWorkspace } from "../analysis-ui-model";
-import { registerAnalysisTarget, invalidateAnalysisDestinations } from "../analysis-navigation";
+import {
+    registerAnalysisTarget,
+    invalidateAnalysisDestinations,
+} from "../analysis-navigation";
 const execute = promisify(execFile);
 export function registerToolingIpc(
     mainWindow: BrowserWindow,
@@ -161,7 +164,10 @@ export function registerToolingIpc(
               }),
     );
     ipcMain.on("tooling-logout", (e) => {
-        if (owns(e)) { actor = ""; invalidateAnalysisDestinations(); }
+        if (owns(e)) {
+            actor = "";
+            invalidateAnalysisDestinations();
+        }
     });
     ipcMain.on("tooling-close", (e) => {
         if (owns(e)) window?.close();

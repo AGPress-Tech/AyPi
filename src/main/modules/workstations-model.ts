@@ -23,7 +23,11 @@ export type StationEntry = {
 export const stationCatalog: StationEntry[] = [];
 for (const [key, page] of Object.entries(createHomePages("standard"))) {
     const parent = `section:${key}`;
-    stationCatalog.push({ id: parent, label: page.title, parent: page.parentAction });
+    stationCatalog.push({
+        id: parent,
+        label: page.title,
+        parent: page.parentAction,
+    });
     for (const action of page.actions || [])
         stationCatalog.push({
             id: action.addressKey || action.channel!,
@@ -83,15 +87,19 @@ for (const [target, label] of Object.entries({
         parent: "commercial-analysis-open",
         channel: `${target}-open`,
         // Retain legacy rule identities when importing existing station profiles.
-        retired: ["customer-prices", "customer-commitments", "manager"].includes(target),
+        retired: [
+            "customer-prices",
+            "customer-commitments",
+            "manager",
+        ].includes(target),
     });
 }
 for (const [target, id] of Object.entries({
     "supplier-evaluation": "moduli.openFornitori",
-    "maintenance": "moduli.openManutenzioni",
+    maintenance: "moduli.openManutenzioni",
     "measurement-instruments": "moduli.openTarature",
     "processing-cycles": "infoarticoli.openCicli",
-    "attrezzaggio": "open-attrezzaggio-window",
+    attrezzaggio: "open-attrezzaggio-window",
     "mold-management": "moduli.openModuloStampi",
     tooling: "moduli.openUtensili",
     "turning-analysis": "turning-analysis-open",
@@ -166,7 +174,8 @@ export function validateStationConfig(value: any): StationConfig {
     return { version: 1, activeId: value.activeId, profiles };
 }
 export function stationAccess(config: StationConfig, id: string): AccessState {
-    if (stationCatalog.find((entry) => entry.id === id)?.retired) return "hidden";
+    if (stationCatalog.find((entry) => entry.id === id)?.retired)
+        return "hidden";
     const profile = config.profiles.find((p) => p.id === config.activeId);
     if (!profile) return "accessible";
     let state: AccessState = profile.rules[id] || "accessible";

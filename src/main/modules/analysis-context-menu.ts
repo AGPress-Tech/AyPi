@@ -15,22 +15,26 @@ export class AnalysisContextMenu {
     private current: Request | null = null;
 
     cancelBeforePopup(sender: WebContents) {
-        if (this.current?.sender === sender && !this.current.menu) this.cancel(sender);
+        if (this.current?.sender === sender && !this.current.menu)
+            this.cancel(sender);
     }
 
     cancel(sender?: WebContents) {
         const request = this.current;
-        if (!request || sender && request.sender !== sender) return;
+        if (!request || (sender && request.sender !== sender)) return;
         this.current = null;
         clearTimeout(request.timer);
-        if (!request.window?.isDestroyed()) request.menu?.closePopup?.(request.window);
+        if (!request.window?.isDestroyed())
+            request.menu?.closePopup?.(request.window);
         request.finishLoading?.();
     }
 
     async show(
         sender: WebContents,
         position: { x: number; y: number },
-        load: (isCurrent: () => boolean) => Promise<Electron.MenuItemConstructorOptions[]>,
+        load: (
+            isCurrent: () => boolean,
+        ) => Promise<Electron.MenuItemConstructorOptions[]>,
     ) {
         this.cancel();
         const request: Request = {
@@ -39,17 +43,23 @@ export class AnalysisContextMenu {
             replacing: false,
         };
         this.current = request;
-        const isCurrent = () => this.current === request && !sender.isDestroyed();
+        const isCurrent = () =>
+            this.current === request && !sender.isDestroyed();
         request.timer = setTimeout(() => {
             if (!isCurrent()) return;
-            request.loadingClosed = new Promise(resolve => { request.finishLoading = resolve; });
-            request.menu = Menu.buildFromTemplate([{ label: "Verifica collegamenti…", enabled: false }]);
+            request.loadingClosed = new Promise((resolve) => {
+                request.finishLoading = resolve;
+            });
+            request.menu = Menu.buildFromTemplate([
+                { label: "Verifica collegamenti…", enabled: false },
+            ]);
             request.menu.popup({
                 window: request.window,
                 ...position,
                 callback: () => {
                     request.finishLoading?.();
-                    if (!request.replacing && this.current === request) this.current = null;
+                    if (!request.replacing && this.current === request)
+                        this.current = null;
                 },
             });
         }, 120);
@@ -75,7 +85,9 @@ export class AnalysisContextMenu {
             request.menu.popup({
                 window: request.window,
                 ...position,
-                callback: () => { if (this.current === request) this.current = null; },
+                callback: () => {
+                    if (this.current === request) this.current = null;
+                },
             });
         } catch (error) {
             if (this.current === request) this.cancel(sender);

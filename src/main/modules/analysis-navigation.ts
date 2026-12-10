@@ -26,8 +26,16 @@ const modules = new Map<
 >();
 const additionalSources = new Set<(event: any) => boolean>();
 const businessWindows = new Map<AnalysisTarget, BrowserWindow>();
-const businessTitles = { "customer-prices": "Listino clienti", "customer-commitments": "Impegni clienti", manager: "Manager" };
-const ownsBusiness = (event: any) => [...businessWindows.values()].some(window => !window.isDestroyed() && event.sender === window.webContents);
+const businessTitles = {
+    "customer-prices": "Listino clienti",
+    "customer-commitments": "Impegni clienti",
+    manager: "Manager",
+};
+const ownsBusiness = (event: any) =>
+    [...businessWindows.values()].some(
+        (window) =>
+            !window.isDestroyed() && event.sender === window.webContents,
+    );
 const destinationCache = new AnalysisDestinationCache(destinationExists);
 const contextMenu = new AnalysisContextMenu();
 const preparations = new Map<number, number>();
@@ -55,12 +63,25 @@ export function registerAnalysisTarget(
 }
 /** Document register links share module factories and station checks, without changing ERP context. */
 export function registeredModuleDestinations() {
-    return stationCatalog.filter(entry=>entry.target && modules.has(entry.target as AnalysisTarget) && !entry.retired)
-        .map(entry=>({id:entry.target!,label:entry.label,available:canAccessStationEntry(entry.id)}));
+    return stationCatalog
+        .filter(
+            (entry) =>
+                entry.target &&
+                modules.has(entry.target as AnalysisTarget) &&
+                !entry.retired,
+        )
+        .map((entry) => ({
+            id: entry.target!,
+            label: entry.label,
+            available: canAccessStationEntry(entry.id),
+        }));
 }
 export async function openRegisteredModule(target: string) {
-    if (!(ANALYSIS_TARGETS as readonly string[]).includes(target)) throw Error("Modulo interno non registrato. Crearlo e registrarlo in AyPi prima di collegarlo.");
-    return navigateAnalysis(target as AnalysisTarget,{});
+    if (!(ANALYSIS_TARGETS as readonly string[]).includes(target))
+        throw Error(
+            "Modulo interno non registrato. Crearlo e registrarlo in AyPi prima di collegarlo.",
+        );
+    return navigateAnalysis(target as AnalysisTarget, {});
 }
 async function destinationExists(
     target: AnalysisTarget,
@@ -79,15 +100,12 @@ async function destinationExists(
         return result.rows?.length > 0;
     }
     if (target === "customer-analysis") {
-        const result = await requestAypiBackend(
-            "/api/erp/customer-search",
-            {
-                method: "POST",
-                body: {
-                    search: context.customerCode || context.customerName,
-                },
+        const result = await requestAypiBackend("/api/erp/customer-search", {
+            method: "POST",
+            body: {
+                search: context.customerCode || context.customerName,
             },
-        );
+        });
         const same = (a: string, b?: string) =>
             !!b &&
             a?.trim().toLocaleLowerCase("it") ===
@@ -190,9 +208,13 @@ export async function relatedAnalysisMenuItems(
         context.productionOrderId ||
         context.contractId
     )
-        add("erp-explorer", context.purchaseOrderId
-            ? "Mostra ordine d’acquisto in Esplora gestionale"
-            : "Mostra nel gestionale · Analisi AGPress", context);
+        add(
+            "erp-explorer",
+            context.purchaseOrderId
+                ? "Mostra ordine d’acquisto in Esplora gestionale"
+                : "Mostra nel gestionale · Analisi AGPress",
+            context,
+        );
     if (context.article) {
         add("bar-contracts", "Mostra contratti barra collegati all’articolo", {
             article: context.article,
@@ -253,7 +275,9 @@ export async function relatedAnalysisMenuItems(
             customerCode: context.customerCode,
         });
     if (context.article || context.customerCode) {
-        const exact = context.article ? { article: context.article } : { customerCode: context.customerCode };
+        const exact = context.article
+            ? { article: context.article }
+            : { customerCode: context.customerCode };
         add("customer-prices", "Mostra listino clienti collegato", exact);
         add("customer-commitments", "Mostra impegni clienti collegati", exact);
     }
@@ -314,7 +338,11 @@ export async function relatedAnalysisMenuItems(
             ...(await Promise.all(
                 candidates.slice(index, index + 2).map(async (item) => ({
                     item,
-                    exists: await destinationCache.probe(item.target, item.context, options.foreground !== false),
+                    exists: await destinationCache.probe(
+                        item.target,
+                        item.context,
+                        options.foreground !== false,
+                    ),
                 })),
             )),
         );
@@ -348,7 +376,12 @@ export function canOpenAnalysis(sender: WebContents) {
     );
 }
 function ownsDocumentSource(event: any) {
-    return ((event.sender === overview?.webContents || ownsBusiness(event)) && (canAccessStationEntry("article-orders") || canAccessStationEntry("customer-commitments"))) || [...modules.values()].some(module => module.owns(event));
+    return (
+        ((event.sender === overview?.webContents || ownsBusiness(event)) &&
+            (canAccessStationEntry("article-orders") ||
+                canAccessStationEntry("customer-commitments"))) ||
+        [...modules.values()].some((module) => module.owns(event))
+    );
 }
 export function registerAnalysisNavigation(
     mainWindow: BrowserWindow,
@@ -356,12 +389,24 @@ export function registerAnalysisNavigation(
 ) {
     registerAnalysisUiPreferences();
     main = mainWindow;
-    registerAnalysisSource(event => event.sender === overview?.webContents || ownsBusiness(event));
-    const clearOverview = registerAnalysisOverview(event => event.sender === overview?.webContents || ownsBusiness(event), target => {
-        const entry = stationCatalog.find(item => item.target === target);
-        return !!entry && canAccessStationEntry(entry.id);
-    });
-    registerManagerAnalysis(event => event.sender === overview?.webContents || event.sender === businessWindows.get("manager")?.webContents, () => canAccessStationEntry("manager"));
+    registerAnalysisSource(
+        (event) =>
+            event.sender === overview?.webContents || ownsBusiness(event),
+    );
+    const clearOverview = registerAnalysisOverview(
+        (event) =>
+            event.sender === overview?.webContents || ownsBusiness(event),
+        (target) => {
+            const entry = stationCatalog.find((item) => item.target === target);
+            return !!entry && canAccessStationEntry(entry.id);
+        },
+    );
+    registerManagerAnalysis(
+        (event) =>
+            event.sender === overview?.webContents ||
+            event.sender === businessWindows.get("manager")?.webContents,
+        () => canAccessStationEntry("manager"),
+    );
     ipcMain.on("analysis-context-ready", (event) => {
         if (![...modules.values()].some((m) => m.owns(event))) return;
         const contents = event.sender,
@@ -374,8 +419,15 @@ export function registerAnalysisNavigation(
             contents.send("analysis-open-context", context);
         }
     });
-    const openHub = async (operational: boolean, business?: keyof typeof businessTitles) => {
-        const existing = business ? businessWindows.get(business) : operational ? overview : hub;
+    const openHub = async (
+        operational: boolean,
+        business?: keyof typeof businessTitles,
+    ) => {
+        const existing = business
+            ? businessWindows.get(business)
+            : operational
+              ? overview
+              : hub;
         if (existing && !existing.isDestroyed()) {
             existing.maximize();
             existing.show();
@@ -388,12 +440,18 @@ export function registerAnalysisNavigation(
             minWidth: 920,
             minHeight: 600,
             show: false,
-            title: business ? `AyPi · ${businessTitles[business]}` : operational ? "AyPi · Analisi gestionali" : "AyPi · Analisi AGPress",
+            title: business
+                ? `AyPi · ${businessTitles[business]}`
+                : operational
+                  ? "AyPi · Analisi gestionali"
+                  : "AyPi · Analisi AGPress",
             icon: icon(),
             backgroundColor: "#f2f8fc",
             webPreferences: { nodeIntegration: true, contextIsolation: false },
         });
-        if (business) businessWindows.set(business, win); else if (operational) overview = win; else hub = win;
+        if (business) businessWindows.set(business, win);
+        else if (operational) overview = win;
+        else hub = win;
         win.setMenu(null);
         win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
         win.webContents.on("will-navigate", (e) => e.preventDefault());
@@ -404,9 +462,13 @@ export function registerAnalysisNavigation(
             }
         });
         win.on("closed", () => {
-            if (business && businessWindows.get(business) === win) businessWindows.delete(business);
+            if (business && businessWindows.get(business) === win)
+                businessWindows.delete(business);
             if (hub === win) hub = null;
-            if (overview === win) { overview = null; clearOverview(); }
+            if (overview === win) {
+                overview = null;
+                clearOverview();
+            }
         });
         const theme = /[?&]theme=bluearchive(?:&|$)/.test(
             mainWindow.webContents.getURL(),
@@ -415,17 +477,27 @@ export function registerAnalysisNavigation(
             : "standard";
         await win.loadFile(
             path.join(__dirname, "..", "pages", "commercial-analysis.html"),
-            { query: { theme, view: business || (operational ? "operational" : "catalog") } },
+            {
+                query: {
+                    theme,
+                    view: business || (operational ? "operational" : "catalog"),
+                },
+            },
         );
         return { ok: true };
     };
-    ipcMain.handle("commercial-analysis-open", async event => {
-        if (!canOpenAnalysis(event.sender)) return { ok: false, error: "Finestra non autorizzata." };
+    ipcMain.handle("commercial-analysis-open", async (event) => {
+        if (!canOpenAnalysis(event.sender))
+            return { ok: false, error: "Finestra non autorizzata." };
         return openHub(false);
     });
-    ipcMain.handle("analysis-overview-open", async () => ({ ok: false, error: "Analisi di supporto temporaneamente disattivate." }));
+    ipcMain.handle("analysis-overview-open", async () => ({
+        ok: false,
+        error: "Analisi di supporto temporaneamente disattivate.",
+    }));
     ipcMain.on("commercial-analysis-close", (event) => {
-        for (const window of businessWindows.values()) if (event.sender === window.webContents) window.close();
+        for (const window of businessWindows.values())
+            if (event.sender === window.webContents) window.close();
         if (event.sender === hub?.webContents) hub.close();
         if (event.sender === overview?.webContents) overview.close();
     });
@@ -497,10 +569,15 @@ export function registerAnalysisNavigation(
             if (!source) throw Error("Finestra non autorizzata.");
             const context = validateAnalysisContext(payload);
             observeContextWindow(event.sender);
-            preparations.set(event.sender.id, (preparations.get(event.sender.id) || 0) + 1);
+            preparations.set(
+                event.sender.id,
+                (preparations.get(event.sender.id) || 0) + 1,
+            );
             const position = screen.getCursorScreenPoint();
-            await contextMenu.show(event.sender, position, isCurrent =>
-                relatedAnalysisMenuItems(source, context, event.sender, { isCurrent }),
+            await contextMenu.show(event.sender, position, (isCurrent) =>
+                relatedAnalysisMenuItems(source, context, event.sender, {
+                    isCurrent,
+                }),
             );
             return { ok: true };
         } catch (error) {
@@ -508,8 +585,11 @@ export function registerAnalysisNavigation(
         }
     });
     ipcMain.on("analysis-context-menu-prepare", (event, payload) => {
-        const source = [...modules].find(([, module]) => module.owns(event))?.[0] ||
-            ([...additionalSources].some(owns => owns(event)) ? "operational-module" : null);
+        const source =
+            [...modules].find(([, module]) => module.owns(event))?.[0] ||
+            ([...additionalSources].some((owns) => owns(event))
+                ? "operational-module"
+                : null);
         if (!source) return;
         const sender = event.sender;
         observeContextWindow(sender);
@@ -521,9 +601,12 @@ export function registerAnalysisNavigation(
             isCurrent: () => preparations.get(sender.id) === generation,
         }).catch(() => {});
     });
-    ipcMain.on("analysis-context-menu-cancel", event => {
+    ipcMain.on("analysis-context-menu-cancel", (event) => {
         if (!canOpenAnalysis(event.sender)) return;
-        preparations.set(event.sender.id, (preparations.get(event.sender.id) || 0) + 1);
+        preparations.set(
+            event.sender.id,
+            (preparations.get(event.sender.id) || 0) + 1,
+        );
         contextMenu.cancel(event.sender);
     });
 }

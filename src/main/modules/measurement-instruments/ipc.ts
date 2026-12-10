@@ -987,6 +987,11 @@ export function registerMeasurementIpc(
                   }
               }),
     );
-    registerAnalysisTarget("measurement-instruments", open, owns, async () => false);
+    registerAnalysisTarget(
+        "measurement-instruments",
+        open,
+        owns,
+        async () => false,
+    );
     return { open };
 }

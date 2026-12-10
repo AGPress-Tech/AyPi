@@ -46,7 +46,8 @@ export function createHomePages(
                 },
                 {
                     label: "Qualità e Modulistica",
-                    description: "Documenti di certificazione e strumenti di misura",
+                    description:
+                        "Documenti di certificazione e strumenti di misura",
                     channel: "quality-open",
                     page: "qualita",
                 },
@@ -272,8 +273,7 @@ export function createHomePages(
             },
             {
                 label: "Analisi AGPress",
-                description:
-                    "Gestionale, anagrafiche, documenti e magazzino",
+                description: "Gestionale, anagrafiche, documenti e magazzino",
                 channel: "commercial-analysis-open",
                 invoke: true,
             },
@@ -289,12 +289,21 @@ export function createHomePages(
     pages.qualita = {
         title: "Qualità e Modulistica",
         heading: "Seleziona un modulo qualità",
-        description: "Gestisci la documentazione di certificazione e gli strumenti di controllo aziendali.",
+        description:
+            "Gestisci la documentazione di certificazione e gli strumenti di controllo aziendali.",
         code: "QLT",
         parentAction: "quality-open",
         actions: [
-            { label: "Gestione Modulistica", description: "Documenti, edizioni e storico delle modifiche", channel: "quality-register" },
-            { label: "Strumenti di Misura", description: "Tarature e strumenti di controllo", addressKey: "moduli.openTarature" },
+            {
+                label: "Gestione Modulistica",
+                description: "Documenti, edizioni e storico delle modifiche",
+                channel: "quality-register",
+            },
+            {
+                label: "Strumenti di Misura",
+                description: "Tarature e strumenti di controllo",
+                addressKey: "moduli.openTarature",
+            },
         ],
     };
     return pages;

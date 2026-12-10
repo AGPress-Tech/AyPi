@@ -81,7 +81,10 @@ export function registerFileNavigationIpc({
     ipcMain.on("open-address", (_event, payload) => {
         const key = payload?.key ? String(payload.key) : "";
         if (!key) return;
-        if(key==='moduli.openModuloStampi'&&openMoldManagement){openMoldManagement();return;}
+        if (key === "moduli.openModuloStampi" && openMoldManagement) {
+            openMoldManagement();
+            return;
+        }
         if (key === "moduli.openFornitori" && openSupplierEvaluation) {
             openSupplierEvaluation();
             return;

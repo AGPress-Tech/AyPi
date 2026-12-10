@@ -1,5 +1,13 @@
-import { SpecialFilter, validateSpecialFilters, specialFilterMatcher } from "../analysis-special-filters";
-import { matchesFilter, matchesAlternatives, exclusion } from "../analysis-filter-modes";
+import {
+    SpecialFilter,
+    validateSpecialFilters,
+    specialFilterMatcher,
+} from "../analysis-special-filters";
+import {
+    matchesFilter,
+    matchesAlternatives,
+    exclusion,
+} from "../analysis-filter-modes";
 import { sortByCriteria, SortCriterion } from "../analysis-sorting";
 export type Row = Record<string, string | number | null>;
 export const COLUMNS: {
@@ -422,8 +430,12 @@ export function validateSearch(v: any): Search {
         return { key: s.key, direction: s.direction };
     });
     return {
-        ...(v.scopeExclude === undefined ? {} : { scopeExclude: !!exclusion(v.scopeExclude).exclude }),
-        ...(v.special === undefined ? {} : { special: validateSpecialFilters(v.special, COLUMNS) }),
+        ...(v.scopeExclude === undefined
+            ? {}
+            : { scopeExclude: !!exclusion(v.scopeExclude).exclude }),
+        ...(v.special === undefined
+            ? {}
+            : { special: validateSpecialFilters(v.special, COLUMNS) }),
         scope: scopes.includes("all")
             ? ["all"]
             : ([...new Set(scopes)] as ContractScope[]),
@@ -443,15 +455,25 @@ export function filterRows(rows: Row[], input: Search) {
     return sortByCriteria(
         rows.filter(
             (row) =>
-                matchesSpecial({ ...row, item: [row.item, ...JSON.parse(String(row.relatedArticles || "[]"))] }) &&
-                matchesFilter(s.scopeExclude ? "exclude" : undefined, true, (s.scope as ContractScope[]).some(
-                    (scope) =>
-                        scope === "all" ||
-                        (scope === "expired"
-                            ? Number(row.expired) === 1
-                            : Number(row.active) ===
-                              (scope === "open" ? 1 : 0)),
-                )) &&
+                matchesSpecial({
+                    ...row,
+                    item: [
+                        row.item,
+                        ...JSON.parse(String(row.relatedArticles || "[]")),
+                    ],
+                }) &&
+                matchesFilter(
+                    s.scopeExclude ? "exclude" : undefined,
+                    true,
+                    (s.scope as ContractScope[]).some(
+                        (scope) =>
+                            scope === "all" ||
+                            (scope === "expired"
+                                ? Number(row.expired) === 1
+                                : Number(row.active) ===
+                                  (scope === "open" ? 1 : 0)),
+                    ),
+                ) &&
                 [...groups].every(([field, rules]) =>
                     matchesAlternatives(rules, (r) =>
                         (field === "item"
