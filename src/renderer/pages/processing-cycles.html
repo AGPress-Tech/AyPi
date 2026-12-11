@@ -9,12 +9,14 @@
     <title>AyPi · Cicli di lavorazione</title>
     <script src="../scripts/utility-layout-bootstrap.js"></script>
     <link rel="stylesheet" href="../styles/attrezzaggio-style.css">
+    <link rel="stylesheet" href="../styles/attrezzaggio-agpress-palette.css" media="screen">
+    <link rel="stylesheet" href="../styles/utilities/engineering-module-ui.css" media="screen">
     <link rel="stylesheet" href="../styles/utilities/aypi-module-brand.css">
     <link rel="stylesheet" href="../styles/utilities/aypi-operations-ui.css">
     <link rel="stylesheet" href="../styles/processing-cycles.css">
 </head>
 
-<body class="aypi-operations processing-cycles-window">
+<body class="aypi-operations engineering-module processing-cycles-window">
     <header class="topbar">
         <div class="aypi-module-logo" role="img" aria-label="AyPi"><span class="aypi-module-logo__halo"
                 aria-hidden="true"></span><span class="aypi-module-logo__ay">Ay</span><span
@@ -23,7 +25,6 @@
             <div class="eyebrow">UFFICIO TECNICO / OFFICINA</div>
             <h1>Cicli di lavorazione</h1>
         </div>
-        <div class="global-actions"><button id="legacy">Apri Cartella Cicli</button></div>
     </header>
     <main class="cycle-workspace">
         <section id="homeView">
@@ -71,7 +72,7 @@
                     id="editCycle">Modifica</button><button id="copyCycle">Copia ciclo</button><button
                     id="deleteCycle">Elimina</button><button id="printCycle">Stampa / PDF</button><button id="cycleInstruction" title="Consulta l’istruzione di lavoro IL54-7">Istruzioni · IL54-7</button><span
                     id="formMode"></span></div>
-            <form id="cycleForm">
+            <form id="cycleForm" data-aypi-form="saveCycle">
                 <article class="sheet cycle-sheet">
                     <header class="sheet-head">
                         <h2>CICLO DI LAVORAZIONE</h2>

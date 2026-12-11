@@ -586,7 +586,7 @@ $("moreCycles").onclick = () => {
     visible += 250;
     renderList();
 };
-$("legacy").onclick = $("openCyclesFolder").onclick = async () => {
+$("openCyclesFolder").onclick = async () => {
     const result = await ipc.invoke("processing-cycles-legacy");
     if (!result.ok) status(result.error, true);
 };

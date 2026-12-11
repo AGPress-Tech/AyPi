@@ -90,6 +90,8 @@ app.whenReady().then(async () => {
         assert.equal(await run(turning, "document.querySelectorAll('#turningTable tbody tr[data-analysis-article=\"ART-B\"]').length"), 0);
         await open('turning-analysis', { article: 'ART-B' }); assert.equal(find('turning-analysis.html').id, turning.id);
         await until(() => run(turning, "!!document.querySelector('#turningTable tbody tr[data-analysis-article=\"ART-B\"]')"));
+        nativeMenu=[];await run(turning,"document.querySelector('#turningTable tbody td[data-analysis-article]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))");await until(()=>nativeMenu.some(item=>item.label.includes('Analisi venduto'))&&nativeMenu.some(item=>item.label.includes('Analisi offerte')));
+        nativeMenu=[];await run(turning,"document.querySelector('#turningTable tbody td.numeric').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))");await new Promise(r=>setTimeout(r,150));assert.equal(nativeMenu.length,0,'Generic values have no row-wide context');
         await open('turning-analysis', { article: 'ART-NON-PRESENTE' }); await until(() => run(turning, "!!document.querySelector('.empty-table')"));
         await open('turning-analysis', { article: 'ART-A' });
         await run(turning, "document.querySelector('#turningTable tbody td[data-analysis-customer-name]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))");

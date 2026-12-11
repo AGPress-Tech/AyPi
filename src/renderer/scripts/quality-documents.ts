@@ -57,8 +57,8 @@ function restoreTablePosition(position: TablePosition) {
 }
 function render(position?: TablePosition) {
     items=items.map(item=>({...item,category:qualityCategoryLabel(item.category)}));
-    const search=$("search").value.trim().toLocaleLowerCase("it"), category=$("category").value,state=$("state").value;
-    const filtered=sortByCriteria(items.filter(v=>(!search || `${v.code} ${v.title} ${v.notes || ""}`.toLocaleLowerCase("it").includes(search)) && (!category || category===v.category) && (state==="all" || (state==="archived" ? v.archived : !v.archived && (state!=="incomplete" || !complete(v))))),sort,(item,key)=>{
+    const search=$("search").value.trim().toLocaleLowerCase("it"), category=$("category").value,state=$("state").value,usage=$("usage").value;
+    const filtered=sortByCriteria(items.filter(v=>(usage==="all" || (usage==="in-use" ? v.inUse!==false : v.inUse===false)) && (!search || `${v.code} ${v.title} ${v.notes || ""}`.toLocaleLowerCase("it").includes(search)) && (!category || category===v.category) && (state==="all" || (state==="archived" ? v.archived : !v.archived && (state!=="incomplete" || !complete(v))))),sort,(item,key)=>{
         if(key==="destination")return connectionLabel(item);
         if(key==="state")return documentState(item);
         if(key==="inUse")return item.inUse!==false?1:0;
@@ -133,7 +133,7 @@ $("close").onclick=()=>ipc.send("quality-close");
 $("new").onclick=()=>edit();$("refresh").onclick=()=>void action(refresh);
 $("info").onclick=()=>$("infoDialog").showModal();$("source").onclick=()=>void action(async()=>{await api("source");});
 $("footerSettings").onclick=()=>void action(openFooterSettings);
-for(const id of ["search","category","state"])$(id).addEventListener(id==="search"?"input":"change",()=>render());
+for(const id of ["search","category","state","usage"])$(id).addEventListener(id==="search"?"input":"change",()=>render());
 $("category").innerHTML+=[...categories].map(v=>`<option>${v}</option>`).join("");
 $("documents").onclick=(e:Event)=>{const button=(e.target as Element).closest<HTMLElement>("[data-action]"),row=button?.closest<HTMLElement>("[data-id]");if(button&&row)void action(()=>command(button.dataset.action!,row.dataset.id!));};
 $("documents").addEventListener("change",(e:Event)=>{

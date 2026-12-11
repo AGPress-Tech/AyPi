@@ -1,0 +1,36 @@
+// Production factory and renderer: reveal once at final size and navigate exact articles.
+const {app,BrowserWindow,ipcMain}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=require('node:vm'),ts=require('typescript'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'aypi-attrezzaggio-navigation-'));
+app.setPath('userData',path.join(dir,'profile'));app.commandLine.appendSwitch('disable-gpu');app.on('window-all-closed',()=>{});
+app.on('browser-window-created',(_event,win)=>require('../dist-ts/modules/form-enter-navigation').installWindowFormEnterNavigation(win));
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+let response=1;ipcMain.handle('show-message-box',()=>({response}));
+const transfer=['ART-A','ART-A-EXTRA','ART-C'].map((codiceArticolo,i)=>({code:'TRANSFER-'+i,codiceArticolo,fase:'10',codiceMacchina:'T1',metodo:'1'}));
+const centri=['ART-B','ART-B-EXTRA','ART-C'].map((codiceArticolo,i)=>({code:'CENTRI-'+i,codiceArticolo,macchina:'C1',numeroProgramma:'100',metodo:'1'}));
+const request=async endpoint=>({items:endpoint.includes('haas')?centri:transfer});
+app.whenReady().then(async()=>{let main,win;const watchdog=setTimeout(()=>app.exit(1),45000);try{
+ require('../dist-ts/modules/file-manager/backend-client').requestAypiBackend=request;
+ const nav=require('../dist-ts/modules/analysis-navigation');main=new BrowserWindow({show:false,webPreferences:{nodeIntegration:true,contextIsolation:false}});await main.loadURL('about:blank');nav.registerAnalysisNavigation(main,()=> '');
+ require('../dist-ts/modules/file-manager/attrezzaggio-data-ipc').registerAttrezzaggioDataIpc(ipcMain,request);
+ const source=fs.readFileSync(path.join(root,'src/main/modules/fileManager.ts'),'utf8'),parsed=ts.createSourceFile('fileManager.ts',source,ts.ScriptTarget.Latest,true),names=['isWindowAlive','showWindow','openTransferAttrezzaggioWindow','registerAttrezzaggioDestination'];
+ const code=ts.transpileModule("let transferAttrezzaggioWindow=null,allowTransferAttrezzaggioWindowClose=false,transferAttrezzaggioClosePromptPending=false,isAppQuitting=false;let interfaceIconTheme='standard';"+parsed.statements.filter(node=>ts.isFunctionDeclaration(node)&&names.includes(node.name?.text)).map(node=>node.getText(parsed)).join('\n'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+ const errors=[],shows=[];class TestWindow extends BrowserWindow{constructor(options){assert.equal(options.show,false);super(options);win=this;this.webContents.setBackgroundThrottling(false);this.on('show',()=>shows.push({maximized:this.isMaximized(),loading:this.webContents.isLoadingMainFrame()}));this.webContents.on('console-message',(_event,level,message)=>{if(level>=3)errors.push(message);});}}
+ const context=vm.createContext({BrowserWindow:TestWindow,path,__dirname:path.join(root,'dist-ts/modules'),WINDOW_WEB_PREFERENCES:{nodeIntegration:true,contextIsolation:false},APP_ICON_PATH:undefined,...require('../dist-ts/modules/file-manager/themed-window'),registerAnalysisTarget:nav.registerAnalysisTarget,requestAypiBackend:request,showMainWindow(){},mainWindow:main});vm.runInContext(code,context);vm.runInContext('registerAttrezzaggioDestination(mainWindow)',context);
+ const related=await nav.relatedAnalysisMenuItems('turning-analysis',{article:'ART-A'},main.webContents);assert(related.some(item=>item.label.includes('schede attrezzaggio')));
+ const missing=await nav.relatedAnalysisMenuItems('turning-analysis',{article:'ART'},main.webContents);assert(!missing.some(item=>item.label.includes('schede attrezzaggio')),'Do not offer a destination based only on an article prefix');
+ const run=code=>win.webContents.executeJavaScript(code,true),wait=async code=>{for(let n=0;n<400;n++){if(await run(code))return;await pause(20);}throw Error('Timeout '+code);};
+ const navigate=async article=>{const result=await main.webContents.executeJavaScript(`require('electron').ipcRenderer.invoke('analysis-navigate',${JSON.stringify({target:'attrezzaggio',context:{article}})})`);assert.equal(result.ok,true,result.error);};
+ for(const theme of ['standard','bluearchive']){
+  shows.length=0;vm.runInContext(`interfaceIconTheme='${theme}';openTransferAttrezzaggioWindow(mainWindow)`,context);await wait("document.readyState==='complete'&&!!document.querySelector('#homeView .home-action')");await pause(450);assert(win.isVisible());assert(shows.length===1&&shows[0].maximized&&!shows[0].loading,JSON.stringify(shows));
+  const bounds=win.getBounds();await pause(200);assert.deepEqual(win.getBounds(),bounds);fs.writeFileSync(path.join(dir,'home-'+theme+'.png'),(await win.webContents.capturePage()).toPNG());
+  const id=win.id;await navigate('ART-A');await wait("!document.querySelector('#listView').classList.contains('hidden')&&document.querySelectorAll('#cardsList>li').length===1");assert.equal(win.id,id);assert(!await run("document.querySelector('#cardsList').textContent.includes('ART-A-EXTRA')"));
+  await navigate('ART-B');await wait("!document.querySelector('#haasListView').classList.contains('hidden')&&document.querySelectorAll('#haasCardsList>li').length===1");assert(!await run("document.querySelector('#haasCardsList').textContent.includes('ART-B-EXTRA')"));
+  await navigate('ART-C');await wait("!document.querySelector('#homeView').classList.contains('hidden')&&document.querySelector('.home-subtitle').textContent.includes('ART-C')");
+  await run("document.querySelector('#openTransferTypeBtn').click();document.querySelector('#showCreateBtn').click();document.querySelector('#codiceArticolo').value='BOZZA';document.querySelector('#codiceArticolo').dispatchEvent(new Event('input',{bubbles:true}));void 0");
+  await run("document.querySelector('#codiceArticolo').focus();void 0");win.webContents.sendInputEvent({type:'keyDown',keyCode:'Enter'});win.webContents.sendInputEvent({type:'char',keyCode:'\r'});win.webContents.sendInputEvent({type:'keyUp',keyCode:'Enter'});await pause(40);assert.equal(await run('document.activeElement.id'),'fase','Legacy Transfer sheet follows the same Enter navigation');
+  response=1;await navigate('ART-B');await pause(250);assert(await run("!document.querySelector('#formView').classList.contains('hidden')&&document.querySelector('#codiceArticolo').value==='BOZZA'"),'Cancel navigation preserves draft');
+  response=0;await navigate('ART-B');await wait("!document.querySelector('#haasListView').classList.contains('hidden')");
+  win.destroy();await pause(40);
+ }
+ assert.deepEqual(errors,[]);console.log('OK: hidden first paint, final maximized size, single reveal in both themes, reused window, exact Transfer/Centri contexts, prefix exclusion and unsaved draft guard. '+dir);
+}catch(error){console.error(error);if(win&&!win.isDestroyed())console.error(await win.webContents.executeJavaScript("({dialogs:[...document.querySelectorAll('dialog[open]')].map(e=>e.textContent),visible:[...document.querySelectorAll('.view')].filter(e=>!e.classList.contains('hidden')).map(e=>e.id),filter:document.querySelector('#filterCodiceArticolo')?.value})"));process.exitCode=1;}finally{clearTimeout(watchdog);for(const w of BrowserWindow.getAllWindows())w.destroy();app.exit(process.exitCode||0);}});

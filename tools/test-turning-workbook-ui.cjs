@@ -16,11 +16,12 @@ app.whenReady().then(async () => {
         const main = new BrowserWindow({ show: false, webPreferences: { nodeIntegration: true, contextIsolation: false } }); await main.loadURL('about:blank'); require('../dist-ts/modules/turning-analysis/ipc').registerTurningAnalysisIpc(main, () => '');
         assert.equal((await main.webContents.executeJavaScript("require('electron').ipcRenderer.invoke('turning-analysis-workbook-load')")).ok, false);
         app.on('web-contents-created', (_e, contents) => contents.on('console-message', (_e, level, message) => { if (level >= 3) errors.push(message) }));
+        const chartModel=require('../dist-ts/modules/turning-analysis/chart-presets'),savedCharts=chartModel.emptyChartPreferences();savedCharts.pages.dashboard={...chartModel.defaultChartLayout(),layout:'expanded'};fs.writeFileSync(path.join(app.getPath('userData'),'turning-analysis.charts.json'),JSON.stringify(savedCharts));
         await main.webContents.executeJavaScript("require('electron').ipcRenderer.invoke('turning-analysis-open')");
         const win = BrowserWindow.getAllWindows().find(w => w !== main), run = code => win.webContents.executeJavaScript(code, true);
         const until = async code => { const start = Date.now(); while (Date.now() - start < 15000) { if (await run(code)) return; await new Promise(r => setTimeout(r, 30)) } throw Error('Timeout ' + code) };
         for (const theme of ['bluearchive', 'standard']) {
-            await win.loadFile(path.join(root, 'dist-ts/pages/turning-analysis.html'), { query: { theme } }); await until("!document.querySelector('#export').disabled"); await run("document.querySelector('[data-view=workbook]').click()"); await until("!!document.querySelector('#workbookTable tbody tr')");
+            await win.loadFile(path.join(root, 'dist-ts/pages/turning-analysis.html'), { query: { theme } }); await until("!document.querySelector('#export').disabled");assert.equal(await run("document.body.dataset.layout"),'compact','Dashboard opens compact even with an expanded saved layout'); await run("document.querySelector('[data-view=workbook]').click()"); await until("!!document.querySelector('#workbookTable tbody tr')");
             assert.equal(await run("document.querySelectorAll('#workbookTable tbody tr').length"), 250); assert(await run("document.querySelector('#workbookCount').textContent.includes('310')"));
             assert.equal(await run("document.querySelectorAll('#workbookTable thead tr:first-child th').length"), 22);
             assert.equal(await run("document.querySelector('#workbookTable th .sort-header-button').firstChild.textContent"), 'Cliente');

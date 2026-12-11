@@ -48,6 +48,7 @@ let loadedTransferIdentity = null;
 const iconDataByCol = {};
 let printLogoData = "";
 let formOrigin = "home";
+let contextArticle = "";
 let formReadOnly = false;
 
 const homeView = document.getElementById("homeView");
@@ -1227,6 +1228,7 @@ async function loadHaasList() {
 }
 
 function matchesHaasFilters(item) {
+    if (contextArticle && normalize(item?.codiceArticolo) !== normalize(contextArticle)) return false;
     const fArt = normalize(haasFilterCodiceArticolo?.value);
     const fMac = normalize(haasFilterMacchina?.value);
     const fProg = normalize(haasFilterNumeroProgramma?.value);
@@ -2046,6 +2048,7 @@ function collectSearchValues(value) {
 }
 
 function matchesFilters(item) {
+    if (contextArticle && normalize(item?.codiceArticolo) !== normalize(contextArticle)) return false;
     const fArt = normalize(filterCodiceArticolo?.value);
     const fMac = normalize(filterCodiceMacchina?.value);
     const fNote = normalize(filterText?.value);
@@ -2379,6 +2382,7 @@ document.getElementById("refreshListBtn")?.addEventListener("click", loadList);
 document
     .getElementById("clearHaasFiltersBtn")
     ?.addEventListener("click", () => {
+        contextArticle = "";
         [
             haasFilterCodiceArticolo,
             haasFilterMacchina,
@@ -2390,6 +2394,7 @@ document
         renderHaasListFiltered();
     });
 document.getElementById("clearFiltersBtn")?.addEventListener("click", () => {
+    contextArticle = "";
     [
         filterCodiceArticolo,
         filterCodiceMacchina,
@@ -2765,3 +2770,30 @@ loadPrintLogo();
 resetForm();
 resetHaasForm();
 showView("home");
+
+let contextNavigation = Promise.resolve();
+ipcRenderer.on("analysis-open-context", (_event, context) => {
+    if (!context.article) return;
+    contextNavigation = contextNavigation.then(async () => {
+        if (isViewVisible(formView) && !(await confirmExitWithUnsavedChanges("transfer"))) return;
+        if (isViewVisible(haasFormView) && !(await confirmExitWithUnsavedChanges("haas"))) return;
+        const results = await Promise.all([
+            ipcRenderer.invoke("transfer-attrezzaggio-list"),
+            ipcRenderer.invoke("haas-attrezzaggio-list"),
+        ]);
+        for (const result of results) if (!result?.ok) throw Error(result?.error || "Impossibile caricare le schede attrezzaggio.");
+        const article = String(context.article).trim();
+        const same = item => normalize(item?.codiceArticolo) === normalize(article);
+        const transfer = results[0].items || [], haas = results[1].items || [];
+        if (!transfer.some(same) && !haas.some(same)) throw Error("Nessuna scheda attrezzaggio per l’articolo selezionato.");
+        contextArticle = article;
+        allListItems = transfer; haasListItems = haas;
+        for (const input of [filterCodiceArticolo, filterCodiceMacchina, filterText, filterLavorazione, filterDescrizioneLavorazione, filterUtensile, filterGenerale, haasFilterCodiceArticolo, haasFilterMacchina, haasFilterNumeroProgramma, haasFilterText]) if (input) input.value = "";
+        filterCodiceArticolo.value = haasFilterCodiceArticolo.value = article;
+        renderListFiltered(); renderHaasListFiltered();
+        const subtitle = homeView.querySelector(".home-subtitle");
+        if (subtitle) subtitle.textContent = "Schede per articolo " + article + ". Seleziona Transfer o Centri.";
+        showView(transfer.some(same) && haas.some(same) ? "home" : transfer.some(same) ? "list" : "haas-list");
+    }).catch(error => showError(error.message));
+});
+ipcRenderer.send("analysis-context-ready");

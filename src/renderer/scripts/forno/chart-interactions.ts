@@ -96,7 +96,7 @@ export function attachChartInteractions(
         controlPressed = pressed;
         if (pressed) hideTooltip();
         if (pointer && inside(pointer) && !drag)
-            canvas.style.cursor = pressed ? "crosshair" : "grab";
+            canvas.style.cursor = pressed ? "crosshair" : "pointer";
         chart.draw();
     }
     function onBlur() {
@@ -231,7 +231,7 @@ export function attachChartInteractions(
             canvas.style.cursor = inside(pointer)
                 ? controlPressed
                     ? "crosshair"
-                    : "grab"
+                    : "pointer"
                 : "default";
             chart.draw();
             if (controlPressed) return;
@@ -241,7 +241,7 @@ export function attachChartInteractions(
             canvas.style.cursor = inside(point(event))
                 ? event.ctrlKey
                     ? "crosshair"
-                    : "grab"
+                    : "pointer"
                 : "default";
             return;
         }
@@ -278,7 +278,7 @@ export function attachChartInteractions(
         canvas.style.cursor = inside(p)
             ? event.ctrlKey
                 ? "crosshair"
-                : "grab"
+                : "pointer"
             : "default";
         if (inside(p)) {
             hoverPosition = { clientX: event.clientX, clientY: event.clientY };
@@ -311,7 +311,7 @@ export function attachChartInteractions(
             left: chart.chartArea.left,
             select: event.ctrlKey,
         };
-        canvas.style.cursor = drag.select ? "crosshair" : "grabbing";
+        canvas.style.cursor = drag.select ? "crosshair" : "pointer";
         canvas.setPointerCapture(event.pointerId);
         if (drag.select) chart.draw();
     }
@@ -326,7 +326,7 @@ export function attachChartInteractions(
             callbacks.move(next.start, next.end);
         }
         drag = null;
-        canvas.style.cursor = controlPressed ? "crosshair" : "grab";
+        canvas.style.cursor = controlPressed ? "crosshair" : "pointer";
         chart.draw();
         if (canvas.hasPointerCapture(event.pointerId))
             canvas.releasePointerCapture(event.pointerId);
@@ -354,7 +354,7 @@ export function attachChartInteractions(
         drag = null;
         stopMotion();
         hideTooltip();
-        canvas.style.cursor = "grab";
+        canvas.style.cursor = "pointer";
         if (!p.select) callbacks.move(p.start, p.end);
         if (canvas.hasPointerCapture(event.pointerId))
             canvas.releasePointerCapture(event.pointerId);

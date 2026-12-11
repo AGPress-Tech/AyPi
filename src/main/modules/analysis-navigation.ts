@@ -142,7 +142,11 @@ function observeContextWindow(contents: WebContents) {
         preparations.set(id, (preparations.get(id) || 0) + 1);
         contextMenu.cancelBeforePopup(contents);
     });
-    contents.on("did-start-loading", () => {
+    contents.on("did-start-navigation", (_event, _url, isInPlace, isMainFrame) => {
+        // Theme updates use history.replaceState in the existing document.
+        // Its context listener is still ready; only a new document needs a
+        // fresh handshake, otherwise navigation into a reused window is lost.
+        if (isInPlace || !isMainFrame) return;
         ready.delete(id);
         preparations.delete(id);
         contextMenu.cancel(contents);
@@ -216,6 +220,9 @@ export async function relatedAnalysisMenuItems(
             context,
         );
     if (context.article) {
+        add("attrezzaggio", "Mostra schede attrezzaggio dell’articolo", {
+            article: context.article,
+        });
         add("bar-contracts", "Mostra contratti barra collegati all’articolo", {
             article: context.article,
         });
@@ -245,6 +252,9 @@ export async function relatedAnalysisMenuItems(
         });
     }
     if (context.bom) {
+        add("attrezzaggio", "Mostra schede attrezzaggio dell’articolo", {
+            article: context.bom,
+        });
         add("bar-contracts", "Mostra contratti barra collegati all’articolo", {
             article: context.bom,
         });

@@ -36,7 +36,10 @@ export function revealThemedWindow(win: BrowserWindow, maximize = false) {
         // On Windows maximize() can reveal even a window created with show:false.
         // Wait until the themed document (including its splash) has loaded.
         if (maximize && !win.isMaximized()) win.maximize();
-        win.show();
+        if (win.isMinimized()) win.restore();
+        // maximize() already reveals the native window on Windows. A second
+        // show() causes another activation/paint during the initial reveal.
+        if (!win.isVisible()) win.show();
         win.focus();
         return;
     }

@@ -1,8 +1,9 @@
 import { registerAnalysisTarget } from "../analysis-navigation";
-import { BrowserWindow, ipcMain, shell, dialog } from "electron";
+import { BrowserWindow, ipcMain, shell } from "electron";
 import path from "path";
 import { requestAypiBackend } from "../file-manager/backend-client";
 import { getAddressEntry } from "../file-manager/address-book";
+import { installUnsavedWindowClose } from "../file-manager/unsaved-window-close";
 export function registerProcessingCyclesIpc(
     main: BrowserWindow,
     icon: () => string,
@@ -37,19 +38,7 @@ export function registerProcessingCyclesIpc(
         window = win;
         win.setMenu(null);
         win.maximize();
-        win.webContents.on("will-prevent-unload", (event) => {
-            if (
-                dialog.showMessageBoxSync(win, {
-                    type: "question",
-                    buttons: ["Scarta modifiche", "Annulla"],
-                    defaultId: 1,
-                    cancelId: 1,
-                    title: "Modifiche non salvate",
-                    message: "Chiudere il ciclo e scartare le modifiche?",
-                }) === 0
-            )
-                event.preventDefault();
-        });
+        installUnsavedWindowClose(win, "Chiudere il ciclo e scartare le modifiche?");
         win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
         win.webContents.on("will-navigate", (event) => event.preventDefault());
         win.once("ready-to-show", () => {

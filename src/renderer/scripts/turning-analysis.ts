@@ -3534,7 +3534,7 @@ async function load(refresh = false) {
             else settingsWarning = saved.error;
             if (prefs.ok) {
                 chartPreferences = prefs.preferences;
-                ui.layout = pageCharts().layout;
+                ui.layout = "compact";
                 updateLayoutButton();
             } else chartsWarning = prefs.error;
         } else {

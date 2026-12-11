@@ -28,16 +28,6 @@ body.processing-cycles-window {
     background-size: 32px 32px, 32px 32px, auto, auto
 }
 
-.processing-cycles-window .home-actions .home-action::after {
-    color: var(--ops-accent)
-}
-
-.processing-cycles-window .home-actions .home-action:hover, .processing-cycles-window .home-actions .home-action:focus-visible {
-    border-color: var(--ops-accent);
-    color: var(--ops-ink);
-    box-shadow: 0 0 0 3px var(--ops-soft)
-}
-
 .processing-cycles-window .home-action small {
     color: var(--ops-muted)
 }
@@ -135,10 +125,7 @@ body.processing-cycles-window {
 }
 
 .processing-cycles-window .home-card {
-    width: min(100%, 950px);
-    background: white;
-    border-color: var(--ops-line);
-    box-shadow: 0 16px 40px #1734510d
+    width: min(100%, 1100px);
 }
 
 .processing-cycles-window .home-card h2 {
@@ -146,17 +133,7 @@ body.processing-cycles-window {
 }
 
 .processing-cycles-window .home-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr))
-}
-
-.processing-cycles-window .home-action {
-    border-color: var(--ops-line);
-    background: var(--ops-bg);
-    color: var(--ops-ink)
-}
-
-.processing-cycles-window .home-card__topline, .processing-cycles-window .home-action__code {
-    color: var(--ops-muted)
+    grid-template-columns: repeat(4, minmax(0, 1fr))
 }
 
 .processing-cycles-window .home-card__status i {
@@ -655,11 +632,11 @@ body.processing-cycles-window {
 }
 
 .processing-cycles-window .home-card {
-    max-width: 950px
+    max-width: 1100px
 }
 
 .processing-cycles-window .home-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr))
+    grid-template-columns: repeat(4, minmax(0, 1fr))
 }
 
 @media(max-width:1250px) {

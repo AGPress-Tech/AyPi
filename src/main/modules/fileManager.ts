@@ -2295,7 +2295,6 @@ function openTransferAttrezzaggioWindow(
 
     allowTransferAttrezzaggioWindowClose = false;
     transferAttrezzaggioClosePromptPending = false;
-    const deferUntilMaximized = theme === "standard";
     transferAttrezzaggioWindow = new BrowserWindow({
         width: 1280,
         height: 860,
@@ -2303,10 +2302,10 @@ function openTransferAttrezzaggioWindow(
         modal: false,
         webPreferences: WINDOW_WEB_PREFERENCES,
         icon: APP_ICON_PATH,
-        show: !deferUntilMaximized,
+        show: false,
+        backgroundColor: theme === "standard" ? "#f7f4ed" : "#f2f8fc",
     });
 
-    if (deferUntilMaximized) transferAttrezzaggioWindow.maximize();
     transferAttrezzaggioWindow.loadFile(
         path.join(__dirname, "..", "pages", "attrezzaggio.html"),
         { query: { theme } },
@@ -2315,8 +2314,7 @@ function openTransferAttrezzaggioWindow(
     transferAttrezzaggioWindow.setMenu(null);
     transferAttrezzaggioWindow.once("ready-to-show", () => {
         if (!transferAttrezzaggioWindow?.isDestroyed()) {
-            if (!deferUntilMaximized) transferAttrezzaggioWindow.maximize();
-            showWindow(transferAttrezzaggioWindow);
+            showWindow(transferAttrezzaggioWindow, true);
         }
     });
 
@@ -2346,7 +2344,17 @@ function registerAttrezzaggioDestination(mainWindow: BrowserWindow) {
         (event) =>
             isWindowAlive(transferAttrezzaggioWindow) &&
             event.sender === transferAttrezzaggioWindow.webContents,
-        async () => false,
+        async (context) => {
+            if (!context.article) return false;
+            const article = context.article.trim().toLocaleLowerCase("it");
+            const lists = await Promise.all([
+                requestAypiBackend("/api/transfer-attrezzaggio/items"),
+                requestAypiBackend("/api/haas-attrezzaggio/items"),
+            ]);
+            return lists.some((list) => list.items?.some((item) =>
+                String(item.codiceArticolo || "").trim().toLocaleLowerCase("it") === article,
+            ));
+        },
     );
 }
 
