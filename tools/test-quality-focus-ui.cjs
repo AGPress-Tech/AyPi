@@ -6,11 +6,12 @@ BrowserWindow.prototype.maximize=function(){};
 app.whenReady().then(async()=>{let registry,cycles,main;const timer=setTimeout(()=>app.exit(1),60000);const originalSync=dialog.showMessageBoxSync,originalAsync=dialog.showMessageBox;try{
  dialog.showMessageBoxSync=()=>{throw Error('Blocking native confirmation must not be used.');};
  if(!process.env.AYPI_TEST_WITHOUT_GLOBAL_FOCUS)app.on('browser-window-created',(_e,w)=>require('../dist-ts/modules/dialog-focus-recovery').installWindowDialogFocusRecovery(w));
- const fixture={id:'focus-doc',code:'M08-7',title:'CICLO DI LAVORAZIONE',category:'Modulo di Registrazione',edition:'2',revision:1,fasi:[],date:'2015-02-03',issuedBy:'ZM',approvedBy:'GE'};
+ const fixture={id:'focus-doc',code:'M08-7',title:'CICLO DI LAVORAZIONE',category:'Modulo di Registrazione',edition:'2',revision:1,fasi:[],date:'2015-02-03',issuedBy:'ZM',approvedBy:'GE',destinationType:'module',destinationValue:'processing-cycles'};
  require('../dist-ts/modules/file-manager/backend-client').requestAypiBackend=async(endpoint,options={})=>{
   if(endpoint.endsWith('/employees'))return {groups:{Qualità:['Operatore Test']}};
   if(endpoint.endsWith('/admin-auth')){if(options.headers?.['x-aypi-quality-admin-password']!=='AGPress')throw Error('(401) Password errata');return {ok:true};}
   if(endpoint.includes('/footer/'))return {item:fixture};
+  if(endpoint.endsWith('/items/focus-doc'))return {item:fixture};
   return {items:endpoint.includes('quality-documents')?[fixture]:[]};
  };
  main=new BrowserWindow({show:false,webPreferences:{nodeIntegration:true,contextIsolation:false}});await main.loadURL('about:blank');
@@ -26,6 +27,16 @@ app.whenReady().then(async()=>{let registry,cycles,main;const timer=setTimeout((
  registry.show();registry.focus();registry.webContents.focus();await wait(registry,'document.hasFocus()');
  const mouse=async (selector,w=registry)=>{if(selector==="[data-action=edit]")return registryContext(w,"edit");const p=await run(w,`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}})()`);w.webContents.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,...p});w.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,...p});await new Promise(r=>setTimeout(r,80));};
  const keyboard=async (text,w=registry)=>{for(const char of text){w.webContents.sendInputEvent({type:'keyDown',keyCode:char.toUpperCase()});w.webContents.sendInputEvent({type:'char',keyCode:char});w.webContents.sendInputEvent({type:'keyUp',keyCode:char.toUpperCase()});}await new Promise(r=>setTimeout(r,30));};
+ // Follow the real internal link, reusing the operational window. Neither
+ // interacting with that window nor its eventual close may start a focus loop.
+ let focusChanges=0;const countFocus=()=>focusChanges++;for(const w of [registry,cycles])w.on('focus',countFocus);
+ for(let attempt=0;attempt<3;attempt++){
+  registry.show();registry.focus();registry.webContents.focus();await wait(registry,'document.hasFocus()');focusChanges=0;
+  await mouse('[data-action=open]');await wait(cycles,'document.hasFocus()');assert(cycles.isFocused());
+  await mouse('[data-header=codiceProdotto]',cycles);await keyboard('linked',cycles);await new Promise(r=>setTimeout(r,300));
+  assert(cycles.isFocused(),'The linked module retains native focus while typing');assert(focusChanges<=3,'Internal navigation does not repeatedly activate peer windows');
+ }
+ await run(cycles,"document.querySelector('[data-header=codiceProdotto]').value='';void 0");
  for(let attempt=0;attempt<3;attempt++){
   await mouse('[data-action=edit]');await mouse('[data-close=editDialog]');await wait(registry,"!document.querySelector('#editDialog').open");
   await mouse('[data-action=edit]');await mouse('[name=title]');const before=await run(registry,"document.querySelector('[name=title]').value");await keyboard('test');assert.equal(await run(registry,"document.querySelector('[name=title]').value.length"),before.length+4,'Typing after cancelling and reopening the same record');
@@ -54,6 +65,7 @@ app.whenReady().then(async()=>{let registry,cycles,main;const timer=setTimeout((
   await run(cycles,"document.querySelector('[data-header=codiceProdotto]').value=''");await type(cycles,'[data-header=codiceProdotto]','typed');assert.equal(await run(cycles,"document.querySelector('[data-header=codiceProdotto]').value"),'typed');
   await click(registry,'[data-action=edit]');await type(registry,'[name=notes]','note');await run(registry,"document.querySelector('#editDialog').dispatchEvent(new Event('cancel',{cancelable:true}))");await wait(registry,"document.querySelector('#discardChangesDialog').open");await click(registry,'#discardChangesDialog [value=discard]');await wait(registry,"document.querySelectorAll('dialog[open]').length===0");
  }
+ cycles.focus();cycles.webContents.focus();await wait(cycles,'document.hasFocus()');focusChanges=0;dialog.showMessageBox=async()=>({response:0,checkboxChecked:false});cycles.close();for(let n=0;n<100&&!cycles.isDestroyed();n++)await new Promise(r=>setTimeout(r,20));assert(cycles.isDestroyed());await new Promise(r=>setTimeout(r,300));assert(focusChanges<=3,'Closing the linked module does not start window activation flicker');registry.removeListener('focus',countFocus);
  // OS-window close cancellation uses the asynchronous native API and restores renderer focus.
  let prompts=0;dialog.showMessageBox=async()=>{prompts++;return {response:1,checkboxChecked:false};};await click(registry,'[data-action=edit]');await type(registry,'[name=notes]','draft');registry.close();for(let n=0;n<100&&!prompts;n++)await new Promise(r=>setTimeout(r,20));assert.equal(prompts,1);assert(!registry.isDestroyed());await type(registry,'[name=notes]','keep');assert.equal(await run(registry,"document.querySelector('[name=notes]').value"),'draftkeep');await click(registry,'[data-close=editDialog]');await wait(registry,"document.querySelector('#discardChangesDialog').open");await click(registry,'#discardChangesDialog [value=discard]');await wait(registry,"!document.querySelector('#editDialog').open");await click(registry,'#admin');await wait(registry,"document.querySelector('#adminDialog').open");await type(registry,'#qualityAdminPassword','ok');assert.equal(await run(registry,"document.querySelector('#qualityAdminPassword').value"),'ok');await click(registry,'#adminDialog [data-close=adminDialog]');
  dialog.showMessageBox=async()=>({response:0,checkboxChecked:false});await click(registry,'[data-action=edit]');await type(registry,'[name=notes]','close');registry.close();for(let n=0;n<100&&!registry.isDestroyed();n++)await new Promise(r=>setTimeout(r,20));assert(registry.isDestroyed());console.log('OK: real keyboard input after clean/dirty edit closes, cancel/discard/Escape, Admin password and other module; async window close cancellation; both themes/sizes. '+dir);

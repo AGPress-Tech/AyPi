@@ -19,7 +19,16 @@ app.whenReady().then(async()=>{const timer=setTimeout(()=>app.exit(1),45000);let
  }
  // A stale request from a background module must not take focus from another module.
  const other=new BrowserWindow({width:700,height:500,webPreferences:{nodeIntegration:true,contextIsolation:false}});await other.loadFile(fixture);other.focus();other.webContents.focus();await pause(100);assert(other.isFocused());
- await run('require("electron").ipcRenderer.send("aypi-dialog-focus-recovery")');await pause(100);assert(other.isFocused());assert(!w.isFocused());other.destroy();w.focus();w.webContents.focus();
+ await run('require("electron").ipcRenderer.send("aypi-dialog-focus-recovery")');await pause(100);assert(other.isFocused());assert(!w.isFocused());
+ // Reproduce a stale Chromium editing focus while another native module owns
+ // activation. Background/programmatic focusin must not initiate recovery.
+ let backgroundRequests=0;const countRecovery=(_event,channel)=>{if(channel==='aypi-dialog-focus-recovery')backgroundRequests++;};w.webContents.on('ipc-message',countRecovery);
+ await run('Object.defineProperty(document,"hasFocus",{configurable:true,value:()=>false});for(let i=0;i<30;i++)document.querySelector(i%2?"#field":"#title").dispatchEvent(new FocusEvent("focusin",{bubbles:true}));void 0');
+ await pause(150);assert.equal(backgroundRequests,0,'Programmatic focus cannot feed a native activation loop');assert(other.isFocused());w.webContents.removeListener('ipc-message',countRecovery);await run('delete document.hasFocus;void 0');
+ // A queued burst must cause at most one native blur/focus, not flickering.
+ let nativeBlurs=0;const countBlur=()=>nativeBlurs++;other.on('blur',countBlur);
+ await other.webContents.executeJavaScript('for(let i=0;i<30;i++)require("electron").ipcRenderer.send("aypi-dialog-focus-recovery");void 0',true);await pause(150);assert(nativeBlurs<=1,'Repeated recovery requests are coalesced');assert(other.isFocused());other.removeListener('blur',countBlur);
+ other.destroy();w.focus();w.webContents.focus();
  // Installation survives reload and is idempotent when a module also installs its helper.
  await w.reload();await pause(200);await wait('document.hasFocus()');
  const dismiss=sendKeys('{ESC}');assert.equal(await run('confirm("Dopo reload")'),false);await dismiss;await wait('document.hasFocus()');

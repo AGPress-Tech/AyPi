@@ -1,4 +1,4 @@
-import type { BrowserWindow } from "electron";
+import { BrowserWindow } from "electron";
 
 /** Self-contained so the same recovery can run in every local renderer. */
 export function installDialogFocusRecovery(restoreWindowFocus?: () => void) {
@@ -41,14 +41,11 @@ export function installDialogFocusRecovery(restoreWindowFocus?: () => void) {
     };
     const afterClose = () => {
         pending = true;
-        recoverWindow();
         // Let the module's own close listeners finish restoring focus first.
         requestAnimationFrame(() => {
             recoverWindow();
             recover(document.activeElement);
         });
-        // Native dialog teardown may report focus loss only after confirm() returns.
-        setTimeout(recoverWindow, 0);
     };
     document.addEventListener(
         "close",
@@ -62,7 +59,8 @@ export function installDialogFocusRecovery(restoreWindowFocus?: () => void) {
     document.addEventListener(
         "focusin",
         (event) => {
-            recoverWindow();
+            // Programmatic focus (including recovery itself and background
+            // refreshes) must never activate a native window.
             recover(event.target);
         },
         true,
@@ -102,15 +100,21 @@ export function installDialogFocusRecovery(restoreWindowFocus?: () => void) {
 /** Install once per document, including reloads, in all AyPi module windows. */
 export function installWindowDialogFocusRecovery(win: BrowserWindow) {
     const channel = "aypi-dialog-focus-recovery";
+    let lastRecovery = -Infinity;
     win.webContents.on("ipc-message", (_event, requested) => {
         if (
             requested !== channel ||
             win.isDestroyed() ||
             win.webContents.isDestroyed() ||
             !win.isFocused() ||
+            BrowserWindow.getFocusedWindow() !== win ||
+            Date.now() - lastRecovery < 500 ||
             !win.webContents.getURL().startsWith("file:")
         )
             return;
+        // Set the guard before blur/focus: those events can synchronously
+        // provoke further renderer requests while Windows activates a peer.
+        lastRecovery = Date.now();
         // focus() alone is a no-op on the falsely focused native window.
         win.blur();
         win.focus();
