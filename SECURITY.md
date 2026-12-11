@@ -1,5 +1,24 @@
 # Security Policy
 
+## Public repository and private data
+
+Do not commit production databases, imported business documents, exports, backups,
+private keys, environment files, credentials, workstation settings or internal
+operational notes. Keep private material in ignored local paths; publish only
+sanitized configuration examples. Run `npm run check:public` before committing.
+The check inspects the Git index and reports filenames and finding categories,
+without printing detected values. It cannot prove that every secret or internal
+detail has been removed from application code.
+
+`.gitignore` does not remove tracked files or erase earlier commits. Removing a
+file from the index keeps the local copy, but the removal must be committed and
+pushed before it changes the public branch. Published copies may still exist in
+earlier commits, tags, forks, caches or releases.
+
+Credentials already exposed must be revoked or rotated. Treat fixed/default
+passwords present in public source as public information. Removing documents or
+rewriting Git history does not make an exposed credential safe to reuse.
+
 ## Supported Versions
 
 Security fixes are provided for the latest released version only.

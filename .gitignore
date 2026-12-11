@@ -75,3 +75,83 @@ Piani_Futuri.md
 /backend/resources/forno/native/
 
 /docs
+
+# Private operational notes and local agent knowledge (keep these files on disk)
+/AGENTS.md
+/*_KNOWLEDGE.md
+/STANDARD_UI_*.md
+/AUDIT_*.md
+/GESTIONE_STAMPI_IMPORTAZIONE_*.md
+**/FUTURE_*.md
+**/VERIFICA.md
+/backend/README.md
+
+# Workstation-specific editor settings
+/.vscode/
+/.idea/
+
+# Environment files: only sanitized examples belong in the public repository
+.env.*
+!.env.example
+!.env.*.example
+!*.env.example
+
+# Credentials, signing keys and deployment configuration
+*.pem
+*.key
+*.pfx
+*.p12
+*.mobileprovision
+**/*credentials*.json
+**/*secrets*.json
+**/*service-account*.json
+**/otp-mail.json
+**/aypi-backend.runtime.json
+**/aypi-bot.runtime.json
+!**/*credentials*.example.json
+!**/*secrets*.example.json
+!**/*service-account*.example.json
+
+# Business archives and exports: never commit live/imported company data
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.accdb
+*.mdb
+*.xls
+*.xlsx
+*.xlsm
+*.xlsb
+*.csv
+*.tsv
+*.ods
+*.doc
+*.docx
+*.docm
+*.pdf
+*.dump
+*.backup
+*.bundle
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.sql.gz
+*-dump.sql
+
+# Runtime data, recovery copies and test artifacts (not source module directories)
+/data/
+/uploads/
+/attachments/
+/logs/
+/backups/
+/exports/
+/reports/
+/screenshots/
+/test-results/
+/playwright-report/
+**/.tmp-*
+**/__screenshots__/

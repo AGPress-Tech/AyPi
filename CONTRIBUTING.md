@@ -9,6 +9,9 @@ This guide explains how to report issues and propose changes in a way that is ef
 - Keep changes small and focused.
 - For significant changes, open an issue first to align on scope/design.
 - Be respectful and professional (see `CODE_OF_CONDUCT.md`).
+- Keep production data, credentials and operational notes out of commits. Run
+  `npm run check:public` against the staged files before publishing. See
+  `SECURITY.md` for the limitations of exclusions and Git history.
 
 ## Development Setup
 
