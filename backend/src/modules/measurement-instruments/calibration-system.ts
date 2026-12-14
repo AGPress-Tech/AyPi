@@ -69,14 +69,8 @@ export function validateCalibrationSystem(v: any) {
             p.repetitions == null || p.repetitions === ""
                 ? repetitions
                 : p.repetitions;
-        if (
-            !Number.isInteger(count) ||
-            count < 1 ||
-            count > 100
-        )
-            throw Error(
-                "Indicare da 1 a 100 rilevazioni per punto.",
-            );
+        if (!Number.isInteger(count) || count < 1 || count > 100)
+            throw Error("Indicare da 1 a 100 rilevazioni per punto.");
         const pointUnit =
             p.kind === "numeric" ? text(p.unit || unit, 30, true) : "";
         const group = text(p.group || "", 200, true),
@@ -95,9 +89,11 @@ export function validateCalibrationSystem(v: any) {
                     ? measurementNumber(p.nominal, true)
                     : null,
             unit: pointUnit,
-            tolerance: p.kind === "numeric"
-                ? nonnegative(p.tolerance) ?? (pointUnit === unit ? tolerance : null)
-                : null,
+            tolerance:
+                p.kind === "numeric"
+                    ? (nonnegative(p.tolerance) ??
+                      (pointUnit === unit ? tolerance : null))
+                    : null,
             repetitions: count,
             repetitionsInherited: p.repetitions == null || p.repetitions === "",
         };

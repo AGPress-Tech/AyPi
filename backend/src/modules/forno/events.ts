@@ -42,7 +42,8 @@ export async function readProgrammer(
         const milliseconds = (offset: number) => {
             const value = times[offset] * 65536 + times[offset + 1];
             return Number.isInteger(value) && value >= 0 && value <= 1800000000
-                ? value : null;
+                ? value
+                : null;
         };
         segmentRemainingMs = milliseconds(0);
         programRemainingMs = milliseconds(4);

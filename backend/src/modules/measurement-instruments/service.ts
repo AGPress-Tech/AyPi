@@ -185,7 +185,10 @@ export function saveMeasurement(kind: Kind, input: any, actor: string) {
                     );
                 if (
                     !frozen &&
-                    !Object.prototype.hasOwnProperty.call(calibrationRules, system.rule)
+                    !Object.prototype.hasOwnProperty.call(
+                        calibrationRules,
+                        system.rule,
+                    )
                 )
                     throw Error(
                         "Aggiornare il sistema di taratura scegliendo Media oppure Ogni rilevazione prima di registrare nuove tarature.",

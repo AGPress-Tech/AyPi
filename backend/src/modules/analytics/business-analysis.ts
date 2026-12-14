@@ -3,25 +3,131 @@ import { specialFilterSql } from "./special-filters";
 import { validateSpecialFilters } from "./special-filter-model";
 import { businessFilterFields } from "./business-filter-fields";
 export const BUSINESS_COLUMNS: Record<string, string[]> = {
-    prices: ["source", "priceList", "priceListName", "customerCode", "customerName", "article", "description", "minimumQuantity", "unit", "price", "currency", "discount1", "discount2", "discountFormula", "taxIncluded", "validFrom", "validTo", "status", "notes"],
-    commitments: ["customerCode", "customerName", "orderNo", "line", "article", "description", "orderDate", "deliveryDate", "quantity", "deliveredQuantity", "residual", "unit", "allocated", "picked", "storage"],
+    prices: [
+        "source",
+        "priceList",
+        "priceListName",
+        "customerCode",
+        "customerName",
+        "article",
+        "description",
+        "minimumQuantity",
+        "unit",
+        "price",
+        "currency",
+        "discount1",
+        "discount2",
+        "discountFormula",
+        "taxIncluded",
+        "validFrom",
+        "validTo",
+        "status",
+        "notes",
+    ],
+    commitments: [
+        "customerCode",
+        "customerName",
+        "orderNo",
+        "line",
+        "article",
+        "description",
+        "orderDate",
+        "deliveryDate",
+        "quantity",
+        "deliveredQuantity",
+        "residual",
+        "unit",
+        "allocated",
+        "picked",
+        "storage",
+    ],
 };
-const isoDate = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+const isoDate = (value: unknown) =>
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value;
 export function validateBusinessRequest(input: any) {
-    if (!input || typeof input !== "object" || Array.isArray(input) || !["prices", "commitments", "manager"].includes(input.mode) || Object.keys(input).some(key => !["mode", "search", "article", "customerCode", "sort", "offset", "limit", "asOf", "from", "to", "currentOnly", "special"].includes(key))) throw Error("Analisi gestionale non valida.");
+    if (
+        !input ||
+        typeof input !== "object" ||
+        Array.isArray(input) ||
+        !["prices", "commitments", "manager"].includes(input.mode) ||
+        Object.keys(input).some(
+            (key) =>
+                ![
+                    "mode",
+                    "search",
+                    "article",
+                    "customerCode",
+                    "sort",
+                    "offset",
+                    "limit",
+                    "asOf",
+                    "from",
+                    "to",
+                    "currentOnly",
+                    "special",
+                ].includes(key),
+        )
+    )
+        throw Error("Analisi gestionale non valida.");
     if (!isoDate(input.asOf)) throw Error("Data di riferimento non valida.");
-    const clean = { mode: input.mode as string, search: input.search ?? "", article: input.article ?? "", customerCode: input.customerCode ?? "", sort: input.sort ?? [], offset: input.offset ?? 0, limit: input.limit ?? 250, asOf: input.asOf, from: input.from ?? `${Number(input.asOf.slice(0, 4)) - 2}-01-01`, to: input.to ?? input.asOf, currentOnly: input.currentOnly ?? false };
-    for (const value of [clean.search, clean.article, clean.customerCode]) if (typeof value !== "string" || value.length > 128) throw Error("Ricerca non valida.");
-    if (![clean.asOf, clean.from, clean.to].every(isoDate) || clean.from > clean.to || Number(clean.to.slice(0, 4)) - Number(clean.from.slice(0, 4)) > 10 || typeof clean.currentOnly !== "boolean" || !Number.isInteger(clean.offset) || clean.offset < 0 || clean.offset > 1000000 || !Number.isInteger(clean.limit) || clean.limit < 1 || clean.limit > 1000) throw Error("Periodo o limite non valido.");
+    const clean = {
+        mode: input.mode as string,
+        search: input.search ?? "",
+        article: input.article ?? "",
+        customerCode: input.customerCode ?? "",
+        sort: input.sort ?? [],
+        offset: input.offset ?? 0,
+        limit: input.limit ?? 250,
+        asOf: input.asOf,
+        from: input.from ?? `${Number(input.asOf.slice(0, 4)) - 2}-01-01`,
+        to: input.to ?? input.asOf,
+        currentOnly: input.currentOnly ?? false,
+    };
+    for (const value of [clean.search, clean.article, clean.customerCode])
+        if (typeof value !== "string" || value.length > 128)
+            throw Error("Ricerca non valida.");
+    if (
+        ![clean.asOf, clean.from, clean.to].every(isoDate) ||
+        clean.from > clean.to ||
+        Number(clean.to.slice(0, 4)) - Number(clean.from.slice(0, 4)) > 10 ||
+        typeof clean.currentOnly !== "boolean" ||
+        !Number.isInteger(clean.offset) ||
+        clean.offset < 0 ||
+        clean.offset > 1000000 ||
+        !Number.isInteger(clean.limit) ||
+        clean.limit < 1 ||
+        clean.limit > 1000
+    )
+        throw Error("Periodo o limite non valido.");
     const seen = new Set();
-    if (!Array.isArray(clean.sort) || clean.sort.length > 20) throw Error("Ordinamento non valido.");
+    if (!Array.isArray(clean.sort) || clean.sort.length > 20)
+        throw Error("Ordinamento non valido.");
     for (const item of clean.sort) {
-        if (!item || Object.keys(item).some(key => !["key", "direction"].includes(key)) || !(BUSINESS_COLUMNS[clean.mode] || []).includes(item.key) || !["asc", "desc"].includes(item.direction) || seen.has(item.key)) throw Error("Ordinamento non valido.");
+        if (
+            !item ||
+            Object.keys(item).some(
+                (key) => !["key", "direction"].includes(key),
+            ) ||
+            !(BUSINESS_COLUMNS[clean.mode] || []).includes(item.key) ||
+            !["asc", "desc"].includes(item.direction) ||
+            seen.has(item.key)
+        )
+            throw Error("Ordinamento non valido.");
         seen.add(item.key);
     }
-    return { ...clean, special: validateSpecialFilters(input.special, businessFilterFields(BUSINESS_COLUMNS[input.mode] || [])) };
+    return {
+        ...clean,
+        special: validateSpecialFilters(
+            input.special,
+            businessFilterFields(BUSINESS_COLUMNS[input.mode] || []),
+        ),
+    };
 }
-const date = (column: string) => `CASE WHEN ${column}>='19000101' THEN CONVERT(date,${column}) END`;
+const date = (column: string) =>
+    `CASE WHEN ${column}>='19000101' THEN CONVERT(date,${column}) END`;
 export const COMMITMENT_SOURCE = `SELECT h.SaleOrdId AS orderId,h.InternalOrdNo AS orderNo,d.Line AS line,d.SubId AS subId,h.Customer AS customerCode,c.CompanyName AS customerName,
 d.Item AS article,d.Description AS description,${date("h.OrderDate")} AS orderDate,
 COALESCE(${date("d.ExpectedDeliveryDate")},${date("h.ExpectedDeliveryDate")}) AS deliveryDate,
@@ -54,31 +160,96 @@ export function businessTableQuery(input: unknown) {
     const filters = validateBusinessRequest(input);
     if (filters.mode === "manager") throw Error("Usare il riepilogo Manager.");
     const bindings: { name: string; type: string; value: unknown }[] = [];
-    const bind = (value: unknown, type = "text") => { const name = `p${bindings.length}`; bindings.push({ name, type, value }); return "@" + name; };
+    const bind = (value: unknown, type = "text") => {
+        const name = `p${bindings.length}`;
+        bindings.push({ name, type, value });
+        return "@" + name;
+    };
     const conditions = [];
     if (filters.article) conditions.push(`article=${bind(filters.article)}`);
-    if (filters.customerCode) conditions.push(`customerCode=${bind(filters.customerCode)}`);
+    if (filters.customerCode)
+        conditions.push(`customerCode=${bind(filters.customerCode)}`);
     if (filters.search.trim()) {
-        const pattern = bind("%" + filters.search.trim().replace(/[\[\]%_\\]/g, "\\$&") + "%");
-        conditions.push("(" + ["article", "description", "customerCode", "customerName", ...(filters.mode === "prices" ? ["priceList", "priceListName"] : ["orderNo", "storage"])].map(field => `[${field}] LIKE ${pattern} ESCAPE '\\'`).join(" OR ") + ")");
+        const pattern = bind(
+            "%" + filters.search.trim().replace(/[\[\]%_\\]/g, "\\$&") + "%",
+        );
+        conditions.push(
+            "(" +
+                [
+                    "article",
+                    "description",
+                    "customerCode",
+                    "customerName",
+                    ...(filters.mode === "prices"
+                        ? ["priceList", "priceListName"]
+                        : ["orderNo", "storage"]),
+                ]
+                    .map((field) => `[${field}] LIKE ${pattern} ESCAPE '\\'`)
+                    .join(" OR ") +
+                ")",
+        );
     }
     const asOf = bind(filters.asOf, "date");
-    conditions.push(...specialFilterSql(filters.special, businessFilterFields(BUSINESS_COLUMNS[filters.mode]), bind, true));
-    if (filters.mode === "prices" && filters.currentOnly) conditions.push(`disabled=0 AND (validFrom IS NULL OR validFrom<=${asOf}) AND (validTo IS NULL OR validTo>=${asOf})`);
-    const offset = bind(filters.offset, "int"), limit = bind(filters.limit, "int");
-    const source = filters.mode === "prices" ? CUSTOMER_PRICE_SOURCE : COMMITMENT_SOURCE;
-    const selected = filters.mode === "prices" ? `*,CASE WHEN disabled=1 THEN 'Disattivato' WHEN validTo<${asOf} THEN 'Scaduto' WHEN validFrom>${asOf} THEN 'Futuro' ELSE 'In validità' END AS status` : "*";
-    const order = [...filters.sort.map((item: any) => `[${item.key}] ${item.direction.toUpperCase()}`), ...(filters.mode === "prices" ? ["source", "priceList", "customerCode", "article", "minimumQuantity", "rowFrom", "rowTo", "unit"] : ["deliveryDate", "orderId", "line", "subId"]).filter(key => !filters.sort.some((item: any) => item.key === key))].join(",");
-    return { filters, bindings, sql: `WITH Data AS (${source}), Visible AS (SELECT ${selected} FROM Data) SELECT *,COUNT_BIG(*) OVER() AS totalRows FROM Visible WHERE ${conditions.join(" AND ") || "1=1"} ORDER BY ${order} OFFSET ${offset} ROWS FETCH NEXT ${limit} ROWS ONLY` };
+    conditions.push(
+        ...specialFilterSql(
+            filters.special,
+            businessFilterFields(BUSINESS_COLUMNS[filters.mode]),
+            bind,
+            true,
+        ),
+    );
+    if (filters.mode === "prices" && filters.currentOnly)
+        conditions.push(
+            `disabled=0 AND (validFrom IS NULL OR validFrom<=${asOf}) AND (validTo IS NULL OR validTo>=${asOf})`,
+        );
+    const offset = bind(filters.offset, "int"),
+        limit = bind(filters.limit, "int");
+    const source =
+        filters.mode === "prices" ? CUSTOMER_PRICE_SOURCE : COMMITMENT_SOURCE;
+    const selected =
+        filters.mode === "prices"
+            ? `*,CASE WHEN disabled=1 THEN 'Disattivato' WHEN validTo<${asOf} THEN 'Scaduto' WHEN validFrom>${asOf} THEN 'Futuro' ELSE 'In validità' END AS status`
+            : "*";
+    const order = [
+        ...filters.sort.map(
+            (item: any) => `[${item.key}] ${item.direction.toUpperCase()}`,
+        ),
+        ...(filters.mode === "prices"
+            ? [
+                  "source",
+                  "priceList",
+                  "customerCode",
+                  "article",
+                  "minimumQuantity",
+                  "rowFrom",
+                  "rowTo",
+                  "unit",
+              ]
+            : ["deliveryDate", "orderId", "line", "subId"]
+        ).filter((key) => !filters.sort.some((item: any) => item.key === key)),
+    ].join(",");
+    return {
+        filters,
+        bindings,
+        sql: `WITH Data AS (${source}), Visible AS (SELECT ${selected} FROM Data) SELECT *,COUNT_BIG(*) OVER() AS totalRows FROM Visible WHERE ${conditions.join(" AND ") || "1=1"} ORDER BY ${order} OFFSET ${offset} ROWS FETCH NEXT ${limit} ROWS ONLY`,
+    };
 }
 
 export function managerQuery(input: unknown) {
     const filters = validateBusinessRequest(input);
-    if (filters.mode !== "manager" || filters.search || filters.article || filters.customerCode) throw Error("Parametri Manager non validi.");
+    if (
+        filters.mode !== "manager" ||
+        filters.search ||
+        filters.article ||
+        filters.customerCode
+    )
+        throw Error("Parametri Manager non validi.");
     const sales = `SELECT h.SaleOrdId AS orderId,h.Customer AS customerCode,c.CompanyName AS customerName,CONVERT(date,h.OrderDate) AS orderDate,d.TaxableAmount AS amount,COALESCE(NULLIF(h.Currency,''),'Valuta non indicata') AS currency
 FROM dbo.MA_SaleOrd h JOIN dbo.MA_SaleOrdDetails d ON d.SaleOrdId=h.SaleOrdId LEFT JOIN dbo.MA_CustSupp c ON c.CustSupp=h.Customer AND c.CustSuppType=h.CustSuppType
 WHERE COALESCE(h.Cancelled,'0')<>'1' AND COALESCE(d.Cancelled,'0')<>'1' AND h.OrderDate>=@from AND h.OrderDate<DATEADD(day,1,@to)`;
-    return { filters, sql: `
+    return {
+        filters,
+        sql: `
 WITH OpenRows AS (${COMMITMENT_SOURCE}) SELECT COUNT_BIG(*) AS rows,COUNT(DISTINCT orderId) AS orders,COUNT(DISTINCT customerCode) AS customers,COUNT(DISTINCT article) AS articles,SUM(CASE WHEN deliveryDate<@asOf THEN 1 ELSE 0 END) AS lateRows,SUM(CASE WHEN deliveryDate IS NULL THEN 1 ELSE 0 END) AS undatedRows FROM OpenRows;
 WITH Sales AS (${sales}) SELECT COUNT(DISTINCT orderId) AS orders,COUNT(DISTINCT customerCode) AS customers,COUNT_BIG(*) AS rows FROM Sales;
 WITH Sales AS (${sales}) SELECT CONVERT(char(7),orderDate,126) AS month,COALESCE(NULLIF(currency,''),'Valuta non indicata') AS currency,SUM(amount) AS amount,SUM(CASE WHEN amount IS NULL THEN 1 ELSE 0 END) AS missingAmounts,COUNT(DISTINCT orderId) AS orders FROM Sales GROUP BY CONVERT(char(7),orderDate,126),currency ORDER BY month,currency;
@@ -88,5 +259,6 @@ WITH OpenRows AS (${COMMITMENT_SOURCE}) SELECT COALESCE(NULLIF(unit,''),'U.M. no
 SELECT COALESCE(NULLIF(h.Currency,''),'Valuta non indicata') AS currency,COUNT(DISTINCT h.PurchaseOrdId) AS orders,COUNT_BIG(*) AS rows,SUM(d.TaxableAmount*(d.Qty-d.DeliveredQty)/NULLIF(d.Qty,0)) AS estimatedAmount,SUM(CASE WHEN d.TaxableAmount IS NULL THEN 1 ELSE 0 END) AS missingAmounts
 FROM dbo.MA_PurchaseOrd h JOIN dbo.MA_PurchaseOrdDetails d ON d.PurchaseOrdId=h.PurchaseOrdId WHERE COALESCE(h.Cancelled,'0')<>'1' AND COALESCE(d.Cancelled,'0')<>'1' AND COALESCE(h.Delivered,'0')<>'1' AND COALESCE(d.Delivered,'0')<>'1' AND d.Qty-d.DeliveredQty>0 GROUP BY COALESCE(NULLIF(h.Currency,''),'Valuta non indicata') ORDER BY currency;
 SELECT COALESCE(NULLIF(UoM,''),'U.M. non indicata') AS unit,COUNT_BIG(*) AS orders,SUM(ProductionQty) AS plannedQuantity,SUM(CASE WHEN ProductionQty IS NULL THEN 1 ELSE 0 END) AS missingQuantities FROM dbo.MA_MO WHERE CreationDate>=@from AND CreationDate<DATEADD(day,1,@to) AND NULLIF(LTRIM(RTRIM(Simulation)),'') IS NULL GROUP BY COALESCE(NULLIF(UoM,''),'U.M. non indicata') ORDER BY unit;
-` };
+`,
+    };
 }

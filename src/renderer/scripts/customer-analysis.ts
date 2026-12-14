@@ -1,3 +1,4 @@
+import { formatAnalysisNumber } from "../../main/modules/analysis-number";
 import { specialFilterEditor } from "../modules/analysis-special-filter-editor";
 import { mountCustomerPriceList } from "../modules/customer-price-list";
 import { CUSTOMER_SPECIAL_COLUMNS } from "../../main/modules/customer-analysis/model";
@@ -85,9 +86,7 @@ const esc = (v: unknown) =>
 const num = (v: number | null | undefined, digits = 2) =>
     v == null
         ? "—"
-        : new Intl.NumberFormat("it-IT", {
-              maximumFractionDigits: digits,
-          }).format(v);
+        : formatAnalysisNumber(v, digits);
 const date = (v: string | null | undefined) =>
     v ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : "—";
 const today = () =>

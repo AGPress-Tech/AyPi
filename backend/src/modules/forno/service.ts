@@ -156,11 +156,21 @@ function requestArchive(
         return Promise.reject(
             unavailable(lastError || "Acquisizione forno non attiva"),
         );
-    const lane = (name: string) => ["history", "history_binary"].includes(name) ? "history"
-        : name === "analysis" ? "analysis"
-        : ["sample", "messages", "phase_info"].includes(name) ? "interactive" : "control";
+    const lane = (name: string) =>
+        ["history", "history_binary"].includes(name)
+            ? "history"
+            : name === "analysis"
+              ? "analysis"
+              : ["sample", "messages", "phase_info"].includes(name)
+                ? "interactive"
+                : "control";
     // Reserve capacity for interactive/control requests when several PCs read history.
-    if (pending.size >= 32 || Array.from(pending.values()).filter(request => lane(request.command) === lane(command)).length >= 8)
+    if (
+        pending.size >= 32 ||
+        Array.from(pending.values()).filter(
+            (request) => lane(request.command) === lane(command),
+        ).length >= 8
+    )
         return Promise.reject(
             new HttpError(429, "Troppe richieste forno: riprovare tra poco"),
         );
@@ -172,23 +182,40 @@ function requestArchive(
             reject(unavailable("Timeout archivio forno"));
         }, 15000);
         pending.set(id, { resolve, reject, timer, command });
-        target.send({ ...parameters, id, command, deadlineMs: Date.now() + 15000 }, (error) => {
-            if (error) {
-                clearTimeout(timer);
-                pending.delete(id);
-                reject(unavailable("Canale archivio forno interrotto"));
-            }
-        });
+        target.send(
+            { ...parameters, id, command, deadlineMs: Date.now() + 15000 },
+            (error) => {
+                if (error) {
+                    clearTimeout(timer);
+                    pending.delete(id);
+                    reject(unavailable("Canale archivio forno interrotto"));
+                }
+            },
+        );
     });
 }
 
-export function fornoRequest(command: string, parameters: Record<string, unknown> = {}): Promise<any> {
-    if (!["history", "history_binary", "sample", "messages", "phase_info", "analysis"].includes(command))
+export function fornoRequest(
+    command: string,
+    parameters: Record<string, unknown> = {},
+): Promise<any> {
+    if (
+        ![
+            "history",
+            "history_binary",
+            "sample",
+            "messages",
+            "phase_info",
+            "analysis",
+        ].includes(command)
+    )
         return requestArchive(command, parameters);
     const key = JSON.stringify([command, parameters]);
     const existing = sharedReads.get(key);
     if (existing) return existing;
-    const promise = requestArchive(command, parameters).finally(() => sharedReads.delete(key));
+    const promise = requestArchive(command, parameters).finally(() =>
+        sharedReads.delete(key),
+    );
     sharedReads.set(key, promise);
     return promise;
 }

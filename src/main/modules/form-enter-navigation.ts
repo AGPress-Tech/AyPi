@@ -64,12 +64,19 @@ export function installFormEnterNavigation() {
             if (!enabled(node)) return false;
             const label = (node.textContent || "") + " " + node.value + " " + (node.getAttribute("aria-label") || "");
             if (/^\s*(annulla|elimina|scarta|chiudi|rimuovi|cancel|delete|close)\b/i.test(label)) return false;
-            if (/cancel|close|delete|remove|discard/i.test(node.id) && !/^\s*(salva|save)\b/i.test(label)) return false;
-            if (scope instanceof HTMLFormElement) return node.form === scope && node.type === "submit";
+            if (/cancel|close|delete|remove|discard|retry|recover/i.test(node.id) && !/^\s*(salva|save)\b/i.test(label)) return false;
+            if (node.getAttribute("role") === "tab" || node.closest('[role="tablist"]')) return false;
+            if (node.type === "reset" || node instanceof HTMLInputElement && node.type !== "submit") return false;
+            if (scope instanceof HTMLFormElement && node.form !== scope) return false;
             // Legacy dialogs have click handlers instead of a form submit.
-            return /save|submit|confirm|accept|login/i.test(node.id) || /^\s*(salva|conferma|applica|accedi|entra|attiva|aggiungi|continua|prosegui|invia|save|ok|submit)\b/i.test(label);
+            return node.type === "submit" || /save|submit|confirm|accept|login/i.test(node.id) || /^\s*(salva|conferma|applica|accedi|entra|attiva|aggiungi|continua|prosegui|invia|aggiorna|sblocca|save|ok|submit)\b/i.test(label);
         });
-        return buttons.length === 1 ? buttons[0] : null;
+        const native = buttons.filter(button => button.type === "submit");
+        if (scope instanceof HTMLFormElement && native.length) return native.length === 1 ? native[0] : null;
+        // Login selectors/reload actions can contain "login" in their IDs.
+        // Prefer the actual confirmation label, including click-based forms.
+        const confirmations = buttons.filter(button => /^\s*(salva|conferma|applica|accedi|entra|attiva|aggiungi|continua|prosegui|invia|aggiorna|sblocca|save|ok|submit)\b/i.test(button.textContent || button.value || button.getAttribute("aria-label") || ""));
+        return confirmations.length === 1 ? confirmations[0] : buttons.length === 1 ? buttons[0] : null;
     };
     const validate = (scope: HTMLElement) => {
         const valid = scope instanceof HTMLFormElement ? scope.checkValidity() : fields(scope).every(field => constraint(field)?.checkValidity() !== false);
@@ -120,7 +127,9 @@ export function installFormEnterNavigation() {
             return;
         }
         const next = stops[index + (event.shiftKey ? -1 : 1)];
-        if (next) {
+        const passwordReady = target instanceof HTMLInputElement && target.type === "password" &&
+            stops.slice(index + 1).every(field => field instanceof HTMLInputElement && field.type === "checkbox");
+        if (next && !(passwordReady && !event.shiftKey)) {
             next.focus();
             return;
         }

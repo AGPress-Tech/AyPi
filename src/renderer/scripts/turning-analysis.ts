@@ -1,3 +1,4 @@
+import { formatAnalysisNumber } from "../../main/modules/analysis-number";
 import { specialFilterEditor } from "../modules/analysis-special-filter-editor";
 import { TURNING_SPECIAL_COLUMNS } from "../../main/modules/turning-analysis/model";
 import { recentAnalysisYears } from "../../main/modules/analysis-filter-modes";
@@ -87,13 +88,12 @@ const esc = (value: unknown) =>
             })[c]!,
     );
 const num = (value: number, digits = 1) =>
-    new Intl.NumberFormat("it-IT", { maximumFractionDigits: digits }).format(
-        value,
-    );
+    formatAnalysisNumber(value, digits);
 const euro = (value: number, digits = 2) =>
     new Intl.NumberFormat("it-IT", {
         style: "currency",
         currency: "EUR",
+        minimumFractionDigits: 0,
         maximumFractionDigits: Math.min(digits, 2),
     }).format(value);
 const compact = (value: number) =>

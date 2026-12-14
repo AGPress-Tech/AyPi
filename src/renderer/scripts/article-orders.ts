@@ -47,7 +47,7 @@ const escape = (value: unknown) =>
     );
 const number = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 });
 const price = new Intl.NumberFormat("it-IT", {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: 0,
     maximumFractionDigits: 2,
 });
 const groups = [
@@ -326,8 +326,8 @@ function format(row: any, col: ArticleDocumentColumn) {
         return escape(
             (col.decimals !== undefined || col.maxDecimals !== undefined
                 ? new Intl.NumberFormat("it-IT", {
-                      minimumFractionDigits: col.kind === "money" ? Math.min(col.decimals ?? 0, 2) : col.decimals ?? 0,
-                      maximumFractionDigits: col.kind === "money" ? Math.min(col.decimals ?? col.maxDecimals ?? 2, 2) : col.decimals ?? col.maxDecimals,
+                      minimumFractionDigits: 0,
+                      maximumFractionDigits: col.kind === "money" ? Math.min(col.decimals ?? col.maxDecimals ?? 2, 2) : Math.min(col.decimals ?? col.maxDecimals ?? 3, 3),
                   })
                 : col.kind === "money"
                   ? price
@@ -369,7 +369,7 @@ function renderTable() {
                 columns
                     .map(
                         (col) =>
-                            `<td data-analysis-field="${col.key}" class="${["number", "money"].includes(col.kind) ? "numeric" : ""}" title="${escape(row[col.key])}">${col.key === (IS_OFFERS ? "offerNo" : "orderNo") ? `<button class="document-expand" data-expand-document="${index}" aria-expanded="false" title="${IS_OFFERS ? "Ordini collegati" : "Voci dell’ordine"}">▸</button>` : ""}${col.key === (IS_OFFERS ? "offerNo" : "orderNo") ? `<button type="button" class="document-link" data-open-document="${index}">${format(row, col)}</button>` : format(row, col)}</td>`,
+                            `<td data-analysis-field="${col.key}" class="${["number", "money"].includes(col.kind) ? "numeric" : ""}" title="${format(row, col)}">${col.key === (IS_OFFERS ? "offerNo" : "orderNo") ? `<button class="document-expand" data-expand-document="${index}" aria-expanded="false" title="${IS_OFFERS ? "Ordini collegati" : "Voci dell’ordine"}">▸</button>` : ""}${col.key === (IS_OFFERS ? "offerNo" : "orderNo") ? `<button type="button" class="document-link" data-open-document="${index}">${format(row, col)}</button>` : format(row, col)}</td>`,
                     )
                     .join("") +
                 "</tr>"

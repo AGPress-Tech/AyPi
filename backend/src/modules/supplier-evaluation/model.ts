@@ -24,10 +24,19 @@ export type SupplierSettings = {
     rules: CriticalRule[];
     criticalLevels?: string[];
 };
-export function supplierCriticalLevels(settings: Pick<SupplierSettings, "levels" | "criticalLevels">): string[] {
-    return settings.criticalLevels ?? settings.levels
-        .filter((level) => ["alta", "alto", "dwd"].includes(level.name.trim().toLocaleLowerCase("it")))
-        .map((level) => level.id);
+export function supplierCriticalLevels(
+    settings: Pick<SupplierSettings, "levels" | "criticalLevels">,
+): string[] {
+    return (
+        settings.criticalLevels ??
+        settings.levels
+            .filter((level) =>
+                ["alta", "alto", "dwd"].includes(
+                    level.name.trim().toLocaleLowerCase("it"),
+                ),
+            )
+            .map((level) => level.id)
+    );
 }
 export function defaultSupplierSettings(): SupplierSettings {
     const labels = {
@@ -169,10 +178,20 @@ export function validateSupplierSettings(input: any): SupplierSettings {
             active: r.active !== false,
         };
     });
-    const criticalLevels = supplierCriticalLevels({ levels, criticalLevels: input.criticalLevels });
-    if (!Array.isArray(criticalLevels) || criticalLevels.length > 100 ||
-        criticalLevels.some((id) => typeof id !== "string" || !levels.some((level) => level.id === id)) ||
-        new Set(criticalLevels).size !== criticalLevels.length)
+    const criticalLevels = supplierCriticalLevels({
+        levels,
+        criticalLevels: input.criticalLevels,
+    });
+    if (
+        !Array.isArray(criticalLevels) ||
+        criticalLevels.length > 100 ||
+        criticalLevels.some(
+            (id) =>
+                typeof id !== "string" ||
+                !levels.some((level) => level.id === id),
+        ) ||
+        new Set(criticalLevels).size !== criticalLevels.length
+    )
         throw Error("Categorie per l'analisi dei critici non valide.");
     return { revision: input.revision, levels, options, rules, criticalLevels };
 }
@@ -257,8 +276,11 @@ export function supplierSummary(
             evaluations: rows.length,
             adverse,
             adverseRate: rows.length ? (adverse / rows.length) * 100 : null,
-            critical: triggered.length > 0 &&
-                (s.criticalities || [s.criticality]).some((id: string) => criticalLevels.has(id)),
+            critical:
+                triggered.length > 0 &&
+                (s.criticalities || [s.criticality]).some((id: string) =>
+                    criticalLevels.has(id),
+                ),
             causes: triggered.map((c) => c.name).join(" · "),
             causeDetails: causes,
             lastDate:

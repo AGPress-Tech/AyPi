@@ -2370,8 +2370,7 @@ function openRegistrazioniProgettazioneWindow(
               : interfaceIconTheme;
     if (isWindowAlive(registrazioniProgettazioneWindow)) {
         setEngineeringWindowTheme(registrazioniProgettazioneWindow, theme);
-        registrazioniProgettazioneWindow.maximize();
-        showWindow(registrazioniProgettazioneWindow);
+        showWindow(registrazioniProgettazioneWindow, true);
         return;
     }
 
@@ -2383,9 +2382,9 @@ function openRegistrazioniProgettazioneWindow(
         webPreferences: WINDOW_WEB_PREFERENCES,
         icon: APP_ICON_PATH,
         show: false,
+        backgroundColor: theme === "standard" ? "#f7f4ed" : "#f2f8fc",
     });
 
-    registrazioniProgettazioneWindow.maximize();
     registrazioniProgettazioneWindow.loadFile(
         path.join(__dirname, "..", "pages", "registrazioni-progettazione.html"),
         { query: { theme } },
@@ -2394,7 +2393,7 @@ function openRegistrazioniProgettazioneWindow(
     registrazioniProgettazioneWindow.setMenu(null);
     registrazioniProgettazioneWindow.once("ready-to-show", () => {
         if (!registrazioniProgettazioneWindow?.isDestroyed()) {
-            showWindow(registrazioniProgettazioneWindow);
+            showWindow(registrazioniProgettazioneWindow, true);
         }
     });
 

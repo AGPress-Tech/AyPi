@@ -132,7 +132,7 @@ export function mountCustomerPriceList(host: HTMLElement, changed: () => void) {
                         .split("-")
                         .reverse()
                         .join("/");
-                return `<td title="${esc(value)}"${field.key === "article" && value ? ` data-analysis-article="${esc(value)}"` : ""} class="${field.kind === "number" ? "numeric" : ""}">${esc(text)}</td>`;
+                return `<td title="${esc(text)}"${field.key === "article" && value ? ` data-analysis-article="${esc(value)}"` : ""} class="${field.kind === "number" ? "numeric" : ""}">${esc(text)}</td>`;
             })
             .join("")}</tr>`;
     function render() {

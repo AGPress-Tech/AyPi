@@ -1,3 +1,4 @@
+import { formatAnalysisNumber } from "../../main/modules/analysis-number";
 import { specialFilterEditor } from "../modules/analysis-special-filter-editor";
 import { columnRuleEditor } from "../modules/analysis-column-rule-editor";
 import {
@@ -38,14 +39,8 @@ const esc = (v: unknown) =>
                 "'": "&#39;",
             })[c]!,
     );
-const kpiNum = (v: unknown) =>
-    new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 }).format(
-        Number(v),
-    );
-const num = (v: unknown) =>
-    new Intl.NumberFormat("it-IT", { maximumFractionDigits: 20 }).format(
-        Number(v),
-    );
+const kpiNum = (v: unknown) => formatAnalysisNumber(v);
+const num = kpiNum;
 let rows: StockRow[] = [],
     filtered: StockRow[] = [],
     groups: StockGroup[] = [],
@@ -197,7 +192,7 @@ function cells(row: StockRow, columns: typeof STOCK_COLUMNS, arrow = "") {
                 row.currentCustomerOrders?.length
             )
                 content = `<div class="stock-customer-shares">${row.currentCustomerOrders.map((value) => `<span data-analysis-customer-code="${esc(value.customerCode)}">${esc(value.customerName || value.customerCode || "Cliente non risolto")} <b>${value.residual == null ? "—" : num(value.residual)}</b> ${esc(value.unit || "U.M. non indicata")}${value.missingQuantities ? " *" : ""}</span>`).join("")}</div>`;
-            return `<td data-column="${c.key}" ${contextAttributes(row, c.key)} ${c.key === "warnings" && row.warnings ? 'data-warning="true"' : ""} class="${c.kind === "number" ? "numeric" : ""}" title="${esc(c.kind === "number" && row[c.key] != null ? "Valore originale: " + String(row[c.key]) : text)}">${i === 0 ? arrow : ""}${content}</td>`;
+            return `<td data-column="${c.key}" ${contextAttributes(row, c.key)} ${c.key === "warnings" && row.warnings ? 'data-warning="true"' : ""} class="${c.kind === "number" ? "numeric" : ""}" title="${esc(c.kind === "number" && row[c.key] != null ? num(row[c.key]) : text)}">${i === 0 ? arrow : ""}${content}</td>`;
         })
         .join("");
 }

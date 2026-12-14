@@ -80,6 +80,10 @@ app.whenReady().then(async () => {
         assert.equal(ui.overflow, false, `${name}/${theme}/${size}: horizontal overflow`);
         assert.equal(ui.logo, 4, `${name}: complete shared wordmark`);
         assert.equal(ui.button, 'rgb(255, 255, 255)', `${name}: outlined controls`);
+        if(name==='CompareFolders'){
+          const compare=await current.webContents.executeJavaScript(`(()=>{const a=document.querySelector('.options .inline'),b=document.querySelector('#compareMode'),label=document.querySelector('label[for=compareMode]');return {a:a.getBoundingClientRect().top,b:b.getBoundingClientRect().top,font:getComputedStyle(label).fontFamily,weight:getComputedStyle(a).fontWeight,button:getComputedStyle(document.querySelector('#btnCompare')).fontWeight}})()`);
+          assert(Math.abs(compare.a-compare.b)<1,JSON.stringify(compare));assert(compare.font.includes('Segoe UI'));assert.equal(compare.weight,'400');assert.equal(compare.button,'400');
+        }
         const folder = path.join(root, '.tmp-utility-startup', 'screenshots'); fs.mkdirSync(folder, { recursive: true });
         fs.writeFileSync(path.join(folder, `${name}-${theme}-${size[0]}.png`), (await current.webContents.capturePage()).toPNG());
       }

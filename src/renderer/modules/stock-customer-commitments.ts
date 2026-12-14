@@ -84,7 +84,7 @@ export async function renderStockCustomerCommitments(
                         keys
                             .map(
                                 (key) =>
-                                    `<td ${["customerName", "customerCode"].includes(key) ? `data-analysis-customer-code="${escape(row.customerCode)}"` : key === "documentNo" ? `data-analysis-document-id="${escape(row.documentId)}" data-analysis-document-kind="order" data-analysis-document-no="${escape(row.documentNo)}"` : ""} title="${escape(row[key])}" data-filter-value="${escape(row[key])}" class="${numeric.has(key) ? "numeric" : ""}">${key === "documentNo" ? `<button type="button" class="document-link" data-open-order="${escape(row.documentId)}" data-order-no="${escape(row.documentNo)}">${escape(row.documentNo)}</button>` : numeric.has(key) ? num(row[key]) : escape(row[key] || "—")}</td>`,
+                                    `<td ${["customerName", "customerCode"].includes(key) ? `data-analysis-customer-code="${escape(row.customerCode)}"` : key === "documentNo" ? `data-analysis-document-id="${escape(row.documentId)}" data-analysis-document-kind="order" data-analysis-document-no="${escape(row.documentNo)}"` : ""} title="${numeric.has(key) ? num(row[key]) : escape(row[key])}" data-filter-value="${escape(row[key])}" class="${numeric.has(key) ? "numeric" : ""}">${key === "documentNo" ? `<button type="button" class="document-link" data-open-order="${escape(row.documentId)}" data-order-no="${escape(row.documentNo)}">${escape(row.documentNo)}</button>` : numeric.has(key) ? num(row[key]) : escape(row[key] || "—")}</td>`,
                             )
                             .join("") +
                         "</tr>",

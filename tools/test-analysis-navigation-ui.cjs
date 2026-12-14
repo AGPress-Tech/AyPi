@@ -14,7 +14,7 @@ const calls = [];
 require('../dist-ts/modules/file-manager/backend-client').requestAypiBackend = async (endpoint, options) => {
     const f = options.body; calls.push({ endpoint, filters: f });
     if (endpoint.endsWith('bom-analysis')) return { rows: [], queriedAt: '2026-11-11T10:00:00Z' };
-    if (endpoint.endsWith('customer-search')) return { customers: [{ code: 'C001', name: 'Cliente Test' }], more: false };
+    if (endpoint.endsWith('customer-search')) return { customers: [{ code: 'C001', name: 'Cliente Test' }, ...(/^D/.test(f.search)?[{code:'D001',name:'DMB srl'},{code:'D002',name:'DMB officina'}]:[])], more: false };
     if (endpoint.endsWith('customer-analysis')) return { rows: [...normalized(orders, 'order'), ...normalized(offers, 'offer')], customer: 'C001', queriedAt: '2026-11-10T10:00:00Z' };
     if (endpoint.endsWith('document-links')) return { rows: f.kind === 'order' ? normalized(offers, 'offer') : normalized(orders, 'order'), queriedAt: '2026-11-10T10:00:00Z' };
     if (endpoint.endsWith('business-analysis')) {
@@ -28,8 +28,8 @@ app.whenReady().then(async () => {
     await require('electron').session.defaultSession.clearStorageData({ storages: ['localstorage'] });
     const watchdog = setTimeout(() => { console.error('Timeout globale del test di navigazione'); app.exit(1) }, 45000);
     Menu.buildFromTemplate = items => { nativeMenu = items; return { popup() { } }; };
-    const XLSX = require('xlsx'), headers = Array(20).fill(''); for (const [i, h] of [[0, 'Cliente'], [2, 'Articolo'], [5, 'EUR/pezzo'], [6, 'Pezzi'], [7, 'Ore Att'], [8, 'Ore Lav'], [10, 'Ricavo Tot'], [12, 'Mese/Anno'], [19, 'Macchina']]) headers[i] = h;
-    const fixtureRow = Array(20).fill(null); Object.assign(fixtureRow, { 0: 'Cliente Test', 2: 'ART-A', 5: 2, 6: 10, 7: 1, 8: 1, 10: 20, 12: '2024-04-01', 19: 'M1' });
+    const XLSX = require('xlsx'), headers = Array(20).fill(''); for (const [i, h] of [[0, 'Cliente'], [1, "N' Ordine"], [2, 'Articolo'], [5, 'EUR/pezzo'], [6, 'Pezzi'], [7, 'Ore Att'], [8, 'Ore Lav'], [10, 'Ricavo Tot'], [12, 'Mese/Anno'], [19, 'Macchina']]) headers[i] = h;
+    const fixtureRow = Array(20).fill(null); Object.assign(fixtureRow, { 0: 'Cliente Test', 1: '26/001', 2: 'ART-A', 5: 2, 6: 10, 7: 1, 8: 1, 10: 20, 12: '2024-04-01', 19: 'M1' });
     const workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([headers, fixtureRow]), 'COMPLETO'); const fixture = path.join(dir, 'turning-context.xlsx'); XLSX.writeFile(workbook, fixture); require('../dist-ts/modules/turning-analysis/model').TURNING_SOURCE = fixture;
     const main = new BrowserWindow({ show: false, webPreferences: { nodeIntegration: true, contextIsolation: false } }), errors = [];
     app.on('web-contents-created', (_event, contents) => { contents.on('console-message', (_event, level, message) => { if (level >= 3) errors.push(message); }); });
@@ -55,7 +55,7 @@ app.whenReady().then(async () => {
         await run(hub, "document.querySelector('[data-analysis=article-orders]').click()"); await until(() => !!find('article-orders.html'));
         const sold = find('article-orders.html'); await open('article-orders', { article: 'ART-A' }); await until(() => run(sold, "document.querySelectorAll('#results [data-analysis-row]').length===1"));
         assert.deepEqual(await run(sold, "Array.from(document.querySelector('#results [data-analysis-row]').children).slice(0,4).map(c=>c.dataset.analysisField)"), ['article', 'netWeight', 'grossWeight', 'orderNo']);
-        assert.equal(await run(sold, "document.querySelector('[data-analysis-field=netWeight]').textContent"), '2,580');
+        assert.equal(await run(sold, "document.querySelector('[data-analysis-field=netWeight]').textContent"), '2,58');
         assert.equal(await run(sold, "document.querySelector('[data-analysis-field=grossWeight]').textContent"), '2,586');
         for (const [width, height] of [[1500, 940], [1000, 680]]) {
             sold.setContentSize(width, height); await run(sold, "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
@@ -118,6 +118,13 @@ app.whenReady().then(async () => {
         const unknown = new BrowserWindow({ show: false, webPreferences: { nodeIntegration: true, contextIsolation: false } }); await unknown.loadURL('about:blank');
         assert.equal((await run(unknown, "require('electron').ipcRenderer.invoke('analysis-navigate',{target:'turning-analysis',context:{article:'ART-A'}})")).ok, false);
         assert.equal((await run(main, "require('electron').ipcRenderer.invoke('analysis-navigate',{target:'turning-analysis',context:{url:'https://example.com'}})")).ok, false);
+        await run(turning, "document.querySelector('[data-view=workbook]').click()");await until(()=>run(turning,"!!document.querySelector('#workbookTable tbody td[data-analysis-document-no]')"));
+        for(const [selector,label] of [['td[data-analysis-customer-name]','cliente in'],['td[data-analysis-document-no]','Mostra ordine in'],['td[data-analysis-article]','Analisi venduto']]){
+            nativeMenu=[];await run(turning,`document.querySelector('#workbookTable tbody ${selector}').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`);await until(()=>nativeMenu.some(item=>item.label.includes(label)));
+            if(selector.includes('document-no')){nativeMenu.find(item=>item.label.includes(label)).click();await until(()=>run(sold,"document.querySelector('[data-key=orders] .value').value==='26/001'"));assert.equal(find('article-orders.html').id,soldId);assert(calls.some(c=>c.filters.orders?.[0]?.op==='exact'&&c.filters.orders[0].value==='26/001'&&c.filters.delivered==='all'))}
+        }
+        nativeMenu=[];await run(turning,"const cell=document.querySelector('#workbookTable tbody td[data-analysis-customer-name]');cell.dataset.analysisCustomerName='DMB';cell.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))");await until(()=>nativeMenu.some(item=>item.label.includes('DMB srl (D001)'))&&nativeMenu.some(item=>item.label.includes('DMB officina (D002)')));
+        nativeMenu=[];await run(turning,"document.querySelector('#workbookTable tbody td.numeric').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))");await new Promise(r=>setTimeout(r,150));assert.equal(nativeMenu.length,0);
         assert.deepEqual(errors, []); console.log('OK: hub, menu contestuale, riuso finestre, filtri Torneria pluriennali, articolo assente, ricerca cliente, espansioni reciproche, dettaglio ordine, apertura offerta completa e autorizzazioni.');
         BrowserWindow.getAllWindows().forEach(w => w.destroy()); app.exit(0);
     } catch (error) { console.error(error); console.error(errors); for (const win of BrowserWindow.getAllWindows()) { try { console.error(win.webContents.getURL(), await run(win, "({view:document.body.dataset.view,status:document.querySelector('#status')?.textContent,content:document.querySelector('#content')?.textContent.slice(0,800)})")) } catch { } } BrowserWindow.getAllWindows().forEach(w => w.destroy()); app.exit(1); }

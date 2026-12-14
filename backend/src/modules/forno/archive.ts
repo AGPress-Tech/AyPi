@@ -23,7 +23,11 @@ export function openDatabase(
         const roots = [
             process.env.AYPI_FORNO_RESOURCES || "",
             (process as any).resourcesPath
-                ? path.join((process as any).resourcesPath, "backend-resources", "forno")
+                ? path.join(
+                      (process as any).resourcesPath,
+                      "backend-resources",
+                      "forno",
+                  )
                 : "",
             path.resolve(__dirname, "../../../resources/forno"),
             path.resolve(__dirname, "../../../backend/resources/forno"),
@@ -334,7 +338,11 @@ export function history(
                           ? "SELECT * FROM blocks_channels WHERE channel = ? AND start >= COALESCE((SELECT MAX(start) FROM blocks_channels WHERE channel=? AND start<=?),?) AND start <= ? AND end >= ? ORDER BY start"
                           : "SELECT * FROM blocks WHERE start >= COALESCE((SELECT MAX(start) FROM blocks WHERE start<=?),?) AND start <= ? AND end >= ? ORDER BY start",
                   )
-                  .iterate(...(multi ? [channel, channel, start, start, end, start] : [start, start, end, start]))
+                  .iterate(
+                      ...(multi
+                          ? [channel, channel, start, start, end, start]
+                          : [start, start, end, start]),
+                  )
             : []) {
             if (
                 start <= block.start &&

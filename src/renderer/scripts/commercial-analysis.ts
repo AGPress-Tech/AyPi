@@ -69,7 +69,7 @@ function rowMarkup(row: any) {
             content = `<button class="document-link" data-hub-order="${esc(row.orderId)}" data-order-no="${esc(value)}">${content}</button>`;
         }
         if (["customerName", "customerCode"].includes(column.key) && row.customerCode && row.customerType !== "Contatto") attrs = ` data-analysis-customer-code="${esc(row.customerCode)}"`;
-        return `<td${attrs} class="${column.kind === "number" ? "numeric" : ""}" title="${esc(value)}">${content}</td>`;
+        return `<td${attrs} class="${column.kind === "number" ? "numeric" : ""}" title="${column.kind === "number" ? content : esc(value)}">${content}</td>`;
     }).join("")}</tr>`;
 }
 async function load(append = false, refresh = false) {

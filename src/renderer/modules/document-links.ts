@@ -33,7 +33,7 @@ export function contextFromAnalysisElement(
     target: HTMLElement,
 ): AnalysisContext | null {
     const node = target.closest<HTMLElement>(
-        "td[data-analysis-article],td[data-analysis-bom],td[data-analysis-supplier-code],td[data-analysis-customer-code],td[data-analysis-customer-name],span[data-analysis-customer-code],[data-analysis-document-id],td[data-analysis-purchase-order-id]",
+        "td[data-analysis-article],td[data-analysis-bom],td[data-analysis-supplier-code],td[data-analysis-customer-code],td[data-analysis-customer-name],span[data-analysis-customer-code],[data-analysis-document-id],td[data-analysis-document-no],td[data-analysis-purchase-order-id]",
     );
     if (!node) return null;
     const context: AnalysisContext = {};
@@ -48,12 +48,10 @@ export function contextFromAnalysisElement(
         context.customerName = node.dataset.analysisCustomerName;
     if (node.dataset.analysisPurchaseOrderId)
         context.purchaseOrderId = node.dataset.analysisPurchaseOrderId;
-    if (node.dataset.analysisDocumentId) {
-        context.documentId = node.dataset.analysisDocumentId;
-        context.documentNo = node.dataset.analysisDocumentNo;
-        context.documentKind = node.dataset.analysisDocumentKind as
-            | "order"
-            | "offer";
+    if (node.dataset.analysisDocumentId || node.dataset.analysisDocumentNo) {
+        if (node.dataset.analysisDocumentId) context.documentId = node.dataset.analysisDocumentId;
+        if (node.dataset.analysisDocumentNo) context.documentNo = node.dataset.analysisDocumentNo;
+        if (node.dataset.analysisDocumentKind) context.documentKind = node.dataset.analysisDocumentKind as "order" | "offer";
     }
     return Object.keys(context).length ? context : null;
 }
@@ -82,7 +80,7 @@ export async function loadDocumentLinks(
             [...groups.values()]
                 .map((rs, index) => {
                     const row = rs[0];
-                    return `<details class="linked-document" ${groups.size === 1 ? "open" : ""}><summary data-analysis-document-id="${row.documentId}" data-analysis-document-no="${esc(row.documentNo)}" data-analysis-document-kind="${row.kind}">${row.kind === "offer" ? "Offerta" : "Ordine"} ${esc(row.documentNo)} · ${esc(date(row.documentDate))} <span>${rs.length} righe</span></summary><button type="button" data-linked-index="${index}">Apri in Analisi ${row.kind === "offer" ? "offerte" : "venduto"} ↗</button><div class="table-scroll"><table class="linked-documents-table"><thead><tr><th>Articolo</th><th>Descrizione</th><th>Quantità</th><th>U.M.</th><th>Prezzo netto</th><th>Imponibile</th><th>Valuta</th></tr></thead><tbody>${rs.map((r) => `<tr data-analysis-article="${esc(r.article)}" ${r.customerType === "Contatto" ? "" : `data-analysis-customer-code="${esc(r.customerCode)}" data-analysis-customer-name="${esc(r.customerName)}"`}><td data-analysis-article="${esc(r.article)}">${esc(r.article)}</td><td>${esc(r.description)}</td><td class="numeric" data-filter-value="${esc(r.quantity)}" title="${esc(r.quantity)}">${formatDocumentQuantity(r.quantity)}</td><td>${esc(r.unit || "—")}</td><td class="numeric" data-filter-value="${esc(r.netPrice)}">${num(r.netPrice)}</td><td class="numeric" data-filter-value="${esc(r.netAmount)}">${num(r.netAmount)}</td><td>${esc(r.currency || "—")}</td></tr>`).join("")}</tbody></table></div></details>`;
+                    return `<details class="linked-document" ${groups.size === 1 ? "open" : ""}><summary data-analysis-document-id="${row.documentId}" data-analysis-document-no="${esc(row.documentNo)}" data-analysis-document-kind="${row.kind}">${row.kind === "offer" ? "Offerta" : "Ordine"} ${esc(row.documentNo)} · ${esc(date(row.documentDate))} <span>${rs.length} righe</span></summary><button type="button" data-linked-index="${index}">Apri in Analisi ${row.kind === "offer" ? "offerte" : "venduto"} ↗</button><div class="table-scroll"><table class="linked-documents-table"><thead><tr><th>Articolo</th><th>Descrizione</th><th>Quantità</th><th>U.M.</th><th>Prezzo netto</th><th>Imponibile</th><th>Valuta</th></tr></thead><tbody>${rs.map((r) => `<tr data-analysis-article="${esc(r.article)}" ${r.customerType === "Contatto" ? "" : `data-analysis-customer-code="${esc(r.customerCode)}" data-analysis-customer-name="${esc(r.customerName)}"`}><td data-analysis-article="${esc(r.article)}">${esc(r.article)}</td><td>${esc(r.description)}</td><td class="numeric" data-filter-value="${esc(r.quantity)}" title="${formatDocumentQuantity(r.quantity)}">${formatDocumentQuantity(r.quantity)}</td><td>${esc(r.unit || "—")}</td><td class="numeric" data-filter-value="${esc(r.netPrice)}">${num(r.netPrice)}</td><td class="numeric" data-filter-value="${esc(r.netAmount)}">${num(r.netAmount)}</td><td>${esc(r.currency || "—")}</td></tr>`).join("")}</tbody></table></div></details>`;
                 })
                 .join("") ||
             `Nessun${kind === "order" ? "a offerta collegata" : " ordine collegato"}.`;

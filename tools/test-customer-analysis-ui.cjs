@@ -35,8 +35,8 @@ app.whenReady().then(async () => {
         assert.equal(await run("document.querySelector('#moreFilters').open"), false);
         assert.equal(await run("document.querySelector('[data-special-create]').checkVisibility()"), false, 'Special filters stay inside the closed menu');
         await run("document.querySelector('#moreFilters').open=true;document.querySelector('[data-special-create]').click()");
-        assert(await run("document.querySelector('.analysis-special-dialog').open"));
-        await run("document.querySelector('.analysis-special-dialog [data-special-cancel]').click();new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+        assert(await run("document.querySelector('.analysis-special-dialog[open]')?.open"));
+        await run("document.querySelector('.analysis-special-dialog[open] [data-special-cancel]').click();new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
         await run("document.querySelector('#moreFilters').open=false");
         const layout = await run("(()=>{const f=document.querySelector('#filters').getBoundingClientRect(),c=document.querySelector('#content').getBoundingClientRect();return {width:f.width,right:f.right,left:c.left,bottom:f.bottom,viewport:innerHeight,kpis:document.querySelector('#kpis').offsetHeight,contentTop:c.top}})()");
         assert(layout.width > 264 && layout.right <= await run("innerWidth") && layout.kpis < 80, JSON.stringify(layout));

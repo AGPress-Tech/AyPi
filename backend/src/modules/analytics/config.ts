@@ -36,7 +36,9 @@ function unprotect(cipher: string): Promise<string> {
                 error
                     ? reject(
                           Object.assign(
-                              new Error("Impossibile decifrare la configurazione SQL su questo server."),
+                              new Error(
+                                  "Impossibile decifrare la configurazione SQL su questo server.",
+                              ),
                               { code: "ANALYTICS_DECRYPT_FAILED" },
                           ),
                       )
@@ -51,12 +53,18 @@ export async function loadAnalyticsConfig(): Promise<AnalyticsConfig> {
     if (fs.existsSync(file)) {
         try {
             raw = JSON.parse(
-                (await fs.promises.readFile(file, "utf8")).replace(/^\uFEFF/, ""),
+                (await fs.promises.readFile(file, "utf8")).replace(
+                    /^\uFEFF/,
+                    "",
+                ),
             );
-            if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Error();
+            if (!raw || typeof raw !== "object" || Array.isArray(raw))
+                throw Error();
         } catch {
             throw Object.assign(
-                new Error("Configurazione SQL non valida o non leggibile sul server."),
+                new Error(
+                    "Configurazione SQL non valida o non leggibile sul server.",
+                ),
                 { code: "ANALYTICS_CONFIG_INVALID" },
             );
         }
@@ -66,7 +74,9 @@ export async function loadAnalyticsConfig(): Promise<AnalyticsConfig> {
         (raw.passwordProtected ? await unprotect(raw.passwordProtected) : "");
     if (!password)
         throw Object.assign(
-            new Error("Configurare l’accesso SQL sul server con configure-sql-analytics.ps1."),
+            new Error(
+                "Configurare l’accesso SQL sul server con configure-sql-analytics.ps1.",
+            ),
             { code: "ANALYTICS_NOT_CONFIGURED" },
         );
     return {

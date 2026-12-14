@@ -73,19 +73,22 @@ export function validateArticleOfferFilters(
         limit,
         documentId,
         special,
-    } = validateArticleOrderFilters({
-        special: value.special,
-        articles: value.articles,
-        customers: value.customers,
-        orders: value.offers,
-        orderDates: value.offerDates,
-        quantities: value.quantities,
-        units: value.units,
-        prices: value.prices,
-        offset: value.offset,
-        limit: value.limit,
-        documentId: value.documentId,
-    }, OFFER_SORT_COLUMNS);
+    } = validateArticleOrderFilters(
+        {
+            special: value.special,
+            articles: value.articles,
+            customers: value.customers,
+            orders: value.offers,
+            orderDates: value.offerDates,
+            quantities: value.quantities,
+            units: value.units,
+            prices: value.prices,
+            offset: value.offset,
+            limit: value.limit,
+            documentId: value.documentId,
+        },
+        OFFER_SORT_COLUMNS,
+    );
     return {
         ...(special === undefined ? {} : { special }),
         articles,

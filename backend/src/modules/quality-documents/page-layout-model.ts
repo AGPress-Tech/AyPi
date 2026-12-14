@@ -1,12 +1,33 @@
 /** Identical typography and content width in the editable sheet and its PDF. */
-export type QualityPageLayout={top:number;right:number;bottom:number;left:number};
-export const defaultQualityPageLayout:QualityPageLayout={top:16,right:16,bottom:34,left:16};
-export function normalizeQualityPageLayout(value:any):QualityPageLayout{
- if(value==null)return {...defaultQualityPageLayout};const result={} as QualityPageLayout;
- for(const key of ['top','right','bottom','left'] as const){const n=value[key];if(typeof n!=='number'||!Number.isFinite(n)||n<5||n>60)throw Error('I margini devono essere compresi tra 5 e 60 mm.');result[key]=Math.round(n*10)/10;}return result;
+export type QualityPageLayout = {
+    top: number;
+    right: number;
+    bottom: number;
+    left: number;
+};
+export const defaultQualityPageLayout: QualityPageLayout = {
+    top: 16,
+    right: 16,
+    bottom: 34,
+    left: 16,
+};
+export function normalizeQualityPageLayout(value: any): QualityPageLayout {
+    if (value == null) return { ...defaultQualityPageLayout };
+    const result = {} as QualityPageLayout;
+    for (const key of ["top", "right", "bottom", "left"] as const) {
+        const n = value[key];
+        if (typeof n !== "number" || !Number.isFinite(n) || n < 5 || n > 60)
+            throw Error("I margini devono essere compresi tra 5 e 60 mm.");
+        result[key] = Math.round(n * 10) / 10;
+    }
+    return result;
 }
-export function qualityPageLayoutStyle(value?:QualityPageLayout){return Object.entries(normalizeQualityPageLayout(value)).map(([key,n])=>'--quality-margin-'+key+':'+n+'mm').join(';');}
-export const qualityPageFlowCss=`
+export function qualityPageLayoutStyle(value?: QualityPageLayout) {
+    return Object.entries(normalizeQualityPageLayout(value))
+        .map(([key, n]) => "--quality-margin-" + key + ":" + n + "mm")
+        .join(";");
+}
+export const qualityPageFlowCss = `
 .quality-document-flow{box-sizing:border-box;display:flow-root;width:calc(210mm - var(--quality-margin-left,16mm) - var(--quality-margin-right,16mm));color:#111;font:11pt/1.15 Calibri,Arial,sans-serif;overflow-wrap:anywhere;position:relative}
 .quality-document-flow [data-quality-body],.quality-document-flow .tiptap{display:flow-root;min-height:0!important;margin:0;padding:0;outline:none}
 .quality-document-flow p{margin:0 0 8px}.quality-document-flow p:empty:before{content:'\\00a0'}

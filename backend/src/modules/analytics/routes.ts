@@ -31,27 +31,54 @@ export function registerAnalyticsRoutes(
 ) {
     router.register("POST", "/api/erp/business-analysis", async (req, res) => {
         let input;
-        try { input = validateBusinessRequest(await readJsonBody(req)); }
-        catch (error) { sendJson(res, 400, { error: (error as Error).message }); return; }
+        try {
+            input = validateBusinessRequest(await readJsonBody(req));
+        } catch (error) {
+            sendJson(res, 400, { error: (error as Error).message });
+            return;
+        }
         res.setHeader("Cache-Control", "no-store");
-        try { sendJson(res, 200, await service.businessAnalysis(input)); }
-        catch (error) { sendAnalyticsUnavailable(req, res, error, { error: "Lettura dell'analisi gestionale non riuscita. Verificare il backend e riprovare." }); }
+        try {
+            sendJson(res, 200, await service.businessAnalysis(input));
+        } catch (error) {
+            sendAnalyticsUnavailable(req, res, error, {
+                error: "Lettura dell'analisi gestionale non riuscita. Verificare il backend e riprovare.",
+            });
+        }
     });
     router.register("POST", "/api/erp/explorer", async (req, res) => {
         let input;
-        try { input = validateExplorerRequest(await readJsonBody(req)); }
-        catch (error) { sendJson(res, 400, { error: (error as Error).message }); return; }
+        try {
+            input = validateExplorerRequest(await readJsonBody(req));
+        } catch (error) {
+            sendJson(res, 400, { error: (error as Error).message });
+            return;
+        }
         res.setHeader("Cache-Control", "no-store");
-        try { sendJson(res, 200, await service.erpExplorer(input)); }
-        catch (error) { sendAnalyticsUnavailable(req, res, error, { error: "Lettura del blocco ERP non riuscita. Verificare la disponibilità del backend e della tabella nel gestionale." }); }
+        try {
+            sendJson(res, 200, await service.erpExplorer(input));
+        } catch (error) {
+            sendAnalyticsUnavailable(req, res, error, {
+                error: "Lettura del blocco ERP non riuscita. Verificare la disponibilità del backend e della tabella nel gestionale.",
+            });
+        }
     });
     router.register("POST", "/api/erp/document-lines", async (req, res) => {
         let input;
-        try { input = validateDocumentLinkRequest(await readJsonBody(req)); }
-        catch (error) { sendJson(res, 400, { error: (error as Error).message }); return; }
+        try {
+            input = validateDocumentLinkRequest(await readJsonBody(req));
+        } catch (error) {
+            sendJson(res, 400, { error: (error as Error).message });
+            return;
+        }
         res.setHeader("Cache-Control", "no-store");
-        try { sendJson(res, 200, await service.documentLines(input)); }
-        catch (error) { sendAnalyticsUnavailable(req, res, error, { error: "Lettura delle righe del documento non riuscita. Riprovare." }); }
+        try {
+            sendJson(res, 200, await service.documentLines(input));
+        } catch (error) {
+            sendAnalyticsUnavailable(req, res, error, {
+                error: "Lettura delle righe del documento non riuscita. Riprovare.",
+            });
+        }
     });
     router.register(
         "POST",

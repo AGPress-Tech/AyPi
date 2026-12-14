@@ -70,7 +70,7 @@ export async function loadDocumentLines(
                     .slice(from, to)
                     .map(
                         (row: any) =>
-                            `<tr>${active.map(([key, , type]) => `<td ${key === "article" && row.article ? `data-analysis-article="${esc(row.article)}"` : ""} class="${type === "number" ? "numeric" : ""}" data-filter-value="${esc(row[key])}" title="${esc(row[key])}">${type === "number" ? (quantityColumns.has(key) ? formatDocumentQuantity(row[key]) : number(row[key])) : esc(row[key])}</td>`).join("")}</tr>`,
+                            `<tr>${active.map(([key, , type]) => `<td ${key === "article" && row.article ? `data-analysis-article="${esc(row.article)}"` : ""} class="${type === "number" ? "numeric" : ""}" data-filter-value="${esc(row[key])}" title="${type === "number" ? (quantityColumns.has(key) ? formatDocumentQuantity(row[key]) : number(row[key])) : esc(row[key])}">${type === "number" ? (quantityColumns.has(key) ? formatDocumentQuantity(row[key]) : number(row[key])) : esc(row[key])}</td>`).join("")}</tr>`,
                     )
                     .join(""),
             );

@@ -1,3 +1,4 @@
+import { formatAnalysisNumber } from "../../main/modules/analysis-number";
 import { specialFilterEditor } from "../modules/analysis-special-filter-editor";
 import { recentAnalysisYears } from "../../main/modules/analysis-filter-modes";
 import { ruleMode, readRuleMode } from "../modules/analysis-rule-mode";
@@ -38,10 +39,7 @@ const esc = (v: unknown) =>
                 "'": "&#39;",
             })[c]!,
     );
-const num = (v: unknown, d = 3) =>
-    new Intl.NumberFormat("it-IT", { maximumFractionDigits: d }).format(
-        Number(v),
-    );
+const num = (v: unknown, d = 3) => formatAnalysisNumber(v, d);
 const initialSearch = (): ReturnType<typeof emptySearch> => ({ ...emptySearch(), rules: [{ field: "date", op: "range" as const, value: recentAnalysisYears()[0] + "-01-01", to: recentAnalysisYears()[2] + "-12-31" }] });
 let contracts: Row[] = [],
     orders: Row[] = [],

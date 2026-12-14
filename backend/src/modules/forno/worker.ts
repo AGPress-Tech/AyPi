@@ -27,7 +27,10 @@ async function main() {
         parentPort!.on("message", (request) => {
             try {
                 if (request.deadlineMs && Date.now() >= request.deadlineMs) {
-                    parentPort!.postMessage({ id: request.id, error: "Richiesta archivio forno scaduta" });
+                    parentPort!.postMessage({
+                        id: request.id,
+                        error: "Richiesta archivio forno scaduta",
+                    });
                     return;
                 }
                 let result: any =
@@ -233,7 +236,11 @@ async function main() {
         await Promise.all([active, eventActive]);
         reader.close();
         eventReader.close();
-        await Promise.all([queries, interactiveQueries, analysisQueries].map(worker => worker.terminate()));
+        await Promise.all(
+            [queries, interactiveQueries, analysisQueries].map((worker) =>
+                worker.terminate(),
+            ),
+        );
         archive.close();
         if (id !== undefined) send({ id, result: { stopped: true } });
         if (process.connected) process.disconnect();
@@ -255,8 +262,14 @@ async function main() {
             request.command === "messages" ||
             request.command === "phase_info"
         ) {
-            const queryWorker = request.command === "analysis" ? analysisQueries
-                : ["sample", "messages", "phase_info"].includes(request.command) ? interactiveQueries : queries;
+            const queryWorker =
+                request.command === "analysis"
+                    ? analysisQueries
+                    : ["sample", "messages", "phase_info"].includes(
+                            request.command,
+                        )
+                      ? interactiveQueries
+                      : queries;
             queryWorker.postMessage(request);
             return;
         }

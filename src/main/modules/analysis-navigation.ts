@@ -127,6 +127,12 @@ async function destinationExists(
             ...(context.documentId
                 ? { documentId: Number(context.documentId) }
                 : {}),
+            ...(!context.documentId && context.documentNo && context.documentKind
+                ? {
+                    [context.documentKind === "order" ? "orders" : "offers"]: [{ op: "exact", value: context.documentNo }],
+                    ...(context.documentKind === "order" ? { delivered: "all", includeCancelled: true } : {}),
+                }
+                : {}),
             offset: 0,
             limit: 1,
         },
@@ -291,15 +297,28 @@ export async function relatedAnalysisMenuItems(
         add("customer-prices", "Mostra listino clienti collegato", exact);
         add("customer-commitments", "Mostra impegni clienti collegati", exact);
     }
-    if (context.customerCode || context.customerName)
+    if (context.customerCode)
         add("customer-analysis", "Mostra cliente in Analisi per cliente", {
-            ...(context.customerCode
-                ? { customerCode: context.customerCode }
-                : {}),
+            customerCode: context.customerCode,
             ...(context.customerName
                 ? { customerName: context.customerName }
                 : {}),
         });
+    else if (context.customerName && context.customerName.length >= 2 && source !== "customer-analysis" && modules.has("customer-analysis")) {
+        // Workbook names can be abbreviations (e.g. DMB / DMB srl).
+        // Offer ERP identities explicitly; never auto-select a fuzzy match.
+        const result = await requestAypiBackend("/api/erp/customer-search", {
+            method: "POST",
+            body: { search: context.customerName.slice(0, 128) },
+        });
+        const customers = (result.customers || []).filter((customer: any) => customer.code && customer.name);
+        const exact = customers.filter((customer: any) => customer.name.trim().toLocaleLowerCase("it") === context.customerName!.trim().toLocaleLowerCase("it"));
+        for (const customer of exact.length ? exact : customers)
+            add("customer-analysis", `Mostra cliente in Analisi per cliente · ${customer.name} (${customer.code})`, {
+                customerCode: customer.code,
+                customerName: customer.name,
+            });
+    }
     if (context.customerName)
         add(
             "turning-analysis",
@@ -311,7 +330,7 @@ export async function relatedAnalysisMenuItems(
                 customerName: context.customerName,
             },
         );
-    if (context.documentId && context.documentKind)
+    if ((context.documentId || context.documentNo) && context.documentKind)
         add(
             context.documentKind === "order"
                 ? "article-orders"
@@ -320,8 +339,8 @@ export async function relatedAnalysisMenuItems(
                 ? "Mostra ordine in Analisi venduto"
                 : "Mostra offerta in Analisi offerte",
             {
-                documentId: context.documentId,
-                documentNo: context.documentNo,
+                ...(context.documentId ? { documentId: context.documentId } : {}),
+                ...(context.documentNo ? { documentNo: context.documentNo } : {}),
                 documentKind: context.documentKind,
             },
         );

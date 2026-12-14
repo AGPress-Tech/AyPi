@@ -153,12 +153,12 @@ function drawRows() {
                         .map((c) => {
                             const cell = row.cells[c.index],
                                 context =
-                                    source.name.trim().toUpperCase() ===
-                                        "COMPLETO" && c.key === "C"
+                                    /^(articolo|codice articolo)$/i.test(c.label.trim())
                                         ? `data-analysis-article="${esc(cell?.value)}"`
-                                        : source.name.trim().toUpperCase() ===
-                                                "COMPLETO" && c.key === "A"
+                                        : /^(cliente|ragione sociale)$/i.test(c.label.trim())
                                           ? `data-analysis-customer-name="${esc(cell?.value)}"`
+                                          : /^(?:(?:nr\.?|n[.??'?]?|numero)\s*)?ordine$/i.test(c.label.trim()) && cell?.value != null && String(cell.value).trim()
+                                            ? `data-analysis-document-no="${esc(cell.value)}" data-analysis-document-kind="order"`
                                           : "";
                             return `<td ${context} class="${typeof cell?.value === "number" ? "numeric" : ""}" title="${esc(cell?.formula ? "=" + cell.formula : cell?.display)}">${esc(cell?.display)}</td>`;
                         })

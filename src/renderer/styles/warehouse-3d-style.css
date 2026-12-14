@@ -605,6 +605,12 @@ input {
 }
 
 .viewer-settings>header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 29px;
+  padding: 0;
+  line-height: 1;
   width: 29px;
   height: 29px;
   border: 1px solid #bdcbd4;
