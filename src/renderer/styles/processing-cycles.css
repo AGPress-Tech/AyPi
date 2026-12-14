@@ -278,9 +278,24 @@ body.processing-cycles-window {
     margin-right: auto
 }
 
-#documentFooter { margin-top: 24px; font-size: 12px; color: var(--ops-muted); }
-#documentFooter table { width: 100%; border-collapse: collapse; }
-#documentFooter th, #documentFooter td { border: 1px solid var(--ops-line); padding: 3px 8px; text-align: center; font-weight: 400; }
+#documentFooter {
+    margin-top: 24px;
+    font-size: 12px;
+    color: var(--ops-muted);
+}
+
+#documentFooter table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+#documentFooter th, #documentFooter td {
+    border: 1px solid var(--ops-line);
+    padding: 3px 8px;
+    text-align: center;
+    font-weight: 400;
+}
+
 /* The editable sheet follows the M08-7 document's field order and grouping. */
 .cycle-sheet {
     border: 1px solid var(--ops-line);
@@ -325,7 +340,7 @@ body.processing-cycles-window {
     grid-template-columns: 21fr 12.3fr 13.5fr 19.1fr 34.1fr
 }
 
-.cycle-technical-row > .cycle-field {
+.cycle-technical-row>.cycle-field {
     padding: 4px 6px;
     border-right: 1px solid var(--ops-line)
 }
@@ -411,7 +426,7 @@ body.processing-cycles-window {
     font-weight: 400
 }
 
-.cycle-phase-heading strong > span:first-child {
+.cycle-phase-heading strong>span:first-child {
     grid-row: 1;
     display: grid;
     place-items: center;
@@ -467,13 +482,13 @@ body.processing-cycles-window {
     min-height: 100px
 }
 
-.cycle-phase-grid > .cycle-field {
+.cycle-phase-grid>.cycle-field {
     gap: 0;
     border-right: 1px solid var(--ops-line);
     padding: 0 4px 4px
 }
 
-.cycle-phase-grid > .cycle-field > .cycle-field-label,
+.cycle-phase-grid>.cycle-field>.cycle-field-label,
 .cycle-phase-times .cycle-field-label {
     flex: 1;
     display: flex;
@@ -514,7 +529,7 @@ body.processing-cycles-window {
     line-height: 14px
 }
 
-.cycle-phase-times .cycle-field + .cycle-field {
+.cycle-phase-times .cycle-field+.cycle-field {
     border-left: 1px solid var(--ops-line)
 }
 
@@ -529,7 +544,7 @@ body.processing-cycles-window {
     font-size: 11px
 }
 
-.cycle-operator .cycle-field + .cycle-field {
+.cycle-operator .cycle-field+.cycle-field {
     border-top: 1px solid var(--ops-line)
 }
 
@@ -656,9 +671,21 @@ body.processing-cycles-window {
         margin-left: auto
     }
 }
+
 @media(max-width:1050px) {
-    .cycle-workspace { padding: 12px }
-    .cycle-sheet { padding: 8px }
-    .cycle-phase-grid > .cycle-field { font-size: 11px }
-    .cycle-sheet :is(input, textarea) { padding: 5px 4px }
+    .cycle-workspace {
+        padding: 12px
+    }
+
+    .cycle-sheet {
+        padding: 8px
+    }
+
+    .cycle-phase-grid>.cycle-field {
+        font-size: 11px
+    }
+
+    .cycle-sheet :is(input, textarea) {
+        padding: 5px 4px
+    }
 }

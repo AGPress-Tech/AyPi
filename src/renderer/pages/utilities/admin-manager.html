@@ -19,7 +19,15 @@
 
 <body class="aypi-operations admin-manager">
   <div class="adm-page">
-    <header class="adm-header topbar"><div class="adm-brand"><span class="aypi-module-logo" role="img" aria-label="AyPi"><span class="aypi-module-logo__ay">Ay</span><span class="aypi-module-logo__pi">Pi</span><span class="aypi-module-logo__halo"></span><span class="aypi-module-logo__slash"></span></span><div><h1>Gestione admin</h1><p>Amministratori e abilitazioni</p></div></div>
+    <header class="adm-header topbar">
+      <div class="adm-brand"><span class="aypi-module-logo" role="img" aria-label="AyPi"><span
+            class="aypi-module-logo__ay">Ay</span><span class="aypi-module-logo__pi">Pi</span><span
+            class="aypi-module-logo__halo"></span><span class="aypi-module-logo__slash"></span></span>
+        <div>
+          <h1>Gestione admin</h1>
+          <p>Amministratori e abilitazioni</p>
+        </div>
+      </div>
       <div class="adm-actions">
         <button type="button" class="fp-btn" id="adm-refresh">
           Aggiorna
@@ -58,11 +66,17 @@
         </button>
       </div>
       <div class="fp-admin-grid fp-admin-grid--stack">
-        <label class="adm-field" for="fp-admin-name"><span>Nome e cognome</span><input class="fp-field__input" id="fp-admin-name" type="text" placeholder="Nome e cognome" /></label>
-        <label class="adm-field" for="fp-admin-email"><span>Email</span><input class="fp-field__input" id="fp-admin-email" type="email" placeholder="Email" /></label>
-        <label class="adm-field" for="fp-admin-phone"><span>Telefono</span><input class="fp-field__input" id="fp-admin-phone" type="tel" placeholder="+39 3xx xxx xxxx" /></label>
-        <label class="adm-field" for="fp-admin-password"><span>Password</span><input class="fp-field__input" id="fp-admin-password" type="password" placeholder="Password" /></label>
-        <label class="adm-field" for="fp-admin-password-confirm"><span>Conferma password</span><input class="fp-field__input" id="fp-admin-password-confirm" type="password" placeholder="Conferma password" /></label>
+        <label class="adm-field" for="fp-admin-name"><span>Nome e cognome</span><input class="fp-field__input"
+            id="fp-admin-name" type="text" placeholder="Nome e cognome" /></label>
+        <label class="adm-field" for="fp-admin-email"><span>Email</span><input class="fp-field__input"
+            id="fp-admin-email" type="email" placeholder="Email" /></label>
+        <label class="adm-field" for="fp-admin-phone"><span>Telefono</span><input class="fp-field__input"
+            id="fp-admin-phone" type="tel" placeholder="+39 3xx xxx xxxx" /></label>
+        <label class="adm-field" for="fp-admin-password"><span>Password</span><input class="fp-field__input"
+            id="fp-admin-password" type="password" placeholder="Password" /></label>
+        <label class="adm-field" for="fp-admin-password-confirm"><span>Conferma password</span><input
+            class="fp-field__input" id="fp-admin-password-confirm" type="password"
+            placeholder="Conferma password" /></label>
       </div>
       <div class="fp-admin-actions">
         <button type="button" class="fp-btn fp-btn--ghost" id="fp-admin-add-cancel">
@@ -86,9 +100,12 @@
         </button>
       </div>
       <div class="fp-admin-grid fp-admin-grid--single">
-        <label class="adm-field" for="fp-admin-edit-name"><span>Nome e cognome</span><input class="fp-field__input" id="fp-admin-edit-name" type="text" placeholder="Nome e cognome" /></label>
-        <label class="adm-field" for="fp-admin-edit-email"><span>Email</span><input class="fp-field__input" id="fp-admin-edit-email" type="email" placeholder="Email" /></label>
-        <label class="adm-field" for="fp-admin-edit-phone"><span>Telefono</span><input class="fp-field__input" id="fp-admin-edit-phone" type="tel" placeholder="+39 3xx xxx xxxx" /></label>
+        <label class="adm-field" for="fp-admin-edit-name"><span>Nome e cognome</span><input class="fp-field__input"
+            id="fp-admin-edit-name" type="text" placeholder="Nome e cognome" /></label>
+        <label class="adm-field" for="fp-admin-edit-email"><span>Email</span><input class="fp-field__input"
+            id="fp-admin-edit-email" type="email" placeholder="Email" /></label>
+        <label class="adm-field" for="fp-admin-edit-phone"><span>Telefono</span><input class="fp-field__input"
+            id="fp-admin-edit-phone" type="tel" placeholder="+39 3xx xxx xxxx" /></label>
       </div>
       <div class="fp-admin-actions">
         <button type="button" class="fp-btn fp-btn--ghost" id="fp-admin-edit-cancel">
@@ -108,10 +125,13 @@
       </div>
       <div class="fp-admin-section fp-admin-password is-hidden" id="fp-admin-password-panel">
         <div class="fp-admin-grid fp-admin-grid--stack">
-          <label class="adm-field" for="fp-admin-current"><span>Password attuale</span><input class="fp-field__input" id="fp-admin-current" type="password" placeholder="Password attuale" /></label>
-          <label class="adm-field" for="fp-admin-new"><span>Nuova password</span><input class="fp-field__input" id="fp-admin-new" type="password" placeholder="Nuova password" /></label>
-          <label class="adm-field" for="fp-admin-new-confirm"><span>Conferma nuova password</span><input class="fp-field__input" id="fp-admin-new-confirm" type="password"
-            placeholder="Conferma nuova password" /></label>
+          <label class="adm-field" for="fp-admin-current"><span>Password attuale</span><input class="fp-field__input"
+              id="fp-admin-current" type="password" placeholder="Password attuale" /></label>
+          <label class="adm-field" for="fp-admin-new"><span>Nuova password</span><input class="fp-field__input"
+              id="fp-admin-new" type="password" placeholder="Nuova password" /></label>
+          <label class="adm-field" for="fp-admin-new-confirm"><span>Conferma nuova password</span><input
+              class="fp-field__input" id="fp-admin-new-confirm" type="password"
+              placeholder="Conferma nuova password" /></label>
         </div>
         <div class="fp-admin-actions">
           <button type="button" class="fp-btn fp-btn--ghost" id="fp-admin-forgot">
@@ -136,13 +156,15 @@
         </button>
       </div>
       <div class="fp-admin-grid fp-admin-grid--stack">
-        <label class="adm-field" for="fp-otp-admin-name"><span>Amministratore</span><input class="fp-field__input" id="fp-otp-admin-name" type="text" placeholder="Nome e cognome admin" /></label>
+        <label class="adm-field" for="fp-otp-admin-name"><span>Amministratore</span><input class="fp-field__input"
+            id="fp-otp-admin-name" type="text" placeholder="Nome e cognome admin" /></label>
         <button type="button" class="fp-btn fp-btn--primary" id="fp-otp-send">
           Invia OTP via email
         </button>
       </div>
       <div class="fp-admin-grid fp-admin-grid--stack fp-otp-section is-hidden" id="fp-otp-verify-section">
-        <label class="adm-field" for="fp-otp-code"><span>Codice OTP</span><input class="fp-field__input" id="fp-otp-code" type="text" placeholder="Codice OTP" /></label>
+        <label class="adm-field" for="fp-otp-code"><span>Codice OTP</span><input class="fp-field__input"
+            id="fp-otp-code" type="text" placeholder="Codice OTP" /></label>
         <div class="fp-admin-actions">
           <button type="button" class="fp-btn fp-btn--ghost" id="fp-otp-resend">
             Invia di nuovo OTP
@@ -169,7 +191,8 @@
     <div class="fp-modal__card fp-modal__card--tech" role="dialog" aria-modal="true" aria-labelledby="fp-approve-title">
       <h3 id="fp-approve-title">Conferma</h3>
       <p id="fp-approve-desc">Inserisci la password per continuare.</p>
-      <label class="adm-field" for="fp-approve-password"><span>Password</span><input type="password" id="fp-approve-password" placeholder="Password" /></label>
+      <label class="adm-field" for="fp-approve-password"><span>Password</span><input type="password"
+          id="fp-approve-password" placeholder="Password" /></label>
       <div id="fp-approve-error" class="fp-message fp-message--error is-hidden">
         Password errata.
       </div>
