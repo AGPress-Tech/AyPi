@@ -16,12 +16,15 @@ assert.throws(()=>parseWorkPlan(workbook([[...row.slice(0,5),'31/02/2026','','']
 assert.throws(()=>model.validateProject({...parsed.projects[0],dueDate:'2026-99-99'}));
 assert.throws(()=>model.validateProject({...parsed.projects[0],progress:101}));
 const imported=svc.importWorkbook(parsed,'Admin Test');assert.equal(imported.count,2);assert.equal(svc.importWorkbook(parsed,'Admin Test').alreadyImported,true);assert.equal(svc.snapshot().projects.length,2);
+assert.deepEqual(svc.snapshot().activity,[],'Excel imports are not work updates');
 assert.throws(()=>svc.importWorkbook({...parsed,hash:'a'.repeat(64)},'Admin'),e=>e.statusCode===409);
 const p=svc.snapshot().projects.find(p=>p.title===row[1]),requestId=crypto.randomUUID();
 const update={id:p.id,revision:p.revision,kind:'update',note:'Prima nota di avanzamento',requestId,project:{...p,progress:35,nextStep:'Collaudo',updatedDate:'2026-12-15'}};
 const saved=svc.saveProject(update,'Admin Test').project;
 assert.equal(saved.revision,2);assert.equal(svc.history(p.id).length,2);assert.equal(svc.history(p.id)[1].note,'Nota originale');
+assert.equal(svc.snapshot().activity.length,1);assert.equal(svc.snapshot().activity[0].kind,'update');assert.equal(svc.snapshot().activity[0].projectId,p.id);assert(!('note' in svc.snapshot().activity[0]));
 assert.equal(svc.saveProject(update,'Admin Test').duplicate,true);
+assert.equal(svc.snapshot().activity.length,1,'Retried saves do not inflate activity');
 assert.throws(()=>svc.saveProject({...update,note:'Dati diversi'},'Admin Test'),e=>e.statusCode===409);
 assert.throws(()=>svc.saveProject({id:p.id,revision:1,kind:'update',note:'Concorrenza',requestId:crypto.randomUUID(),project:p},'Altro PC'),e=>e.statusCode===409);
 assert.throws(()=>svc.saveProject({id:p.id,revision:2,kind:'update',note:'',requestId:crypto.randomUUID(),project:saved},'Admin Test'));
@@ -29,8 +32,8 @@ db.closeSqliteDatabase();await db.initializeSqliteDatabase();assert.equal(svc.sn
 const {analyticsService}=require('../backend-dist/modules/analytics/service');analyticsService.config=async()=>({accessPassword:'test-planner-secret'});
 const {Router}=require('../backend-dist/shared/http/router'),{sendError}=require('../backend-dist/shared/http/response');const router=new Router();require('../backend-dist/modules/work-planner/routes').registerWorkPlannerRoutes(router);
 server=http.createServer((req,res)=>router.handle(req,res).catch(e=>sendError(res,e)));await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/api/work-planner';
-assert.equal((await fetch(url)).status,403);assert.equal((await fetch(url,{headers:{'x-aypi-theme':'bluearchive','x-aypi-admin-password':'wrong'}})).status,401);
-const auth={'x-aypi-theme':'bluearchive','x-aypi-admin-password':'test-planner-secret','x-aypi-user':'Admin Test'};
+assert.equal((await fetch(url)).status,403);assert.equal((await fetch(url,{headers:{'x-aypi-theme':'bluearchive'}})).status,200);
+const auth={'x-aypi-theme':'bluearchive','x-aypi-user':'Admin Test'};
 const response=await fetch(url,{headers:auth});assert.equal(response.status,200);assert.equal((await response.json()).projects.length,2);assert.equal(response.headers.get('cache-control'),'no-store');
 const hist=await fetch(url+'/projects/'+p.id+'/history',{headers:auth});assert.equal((await hist.json()).events.length,2);
 console.log('OK: import atomic/idempotent, civil dates, missing dates, original notes, revisions/conflicts, immutable history, persistence after reopen and HTTP admin/theme access. '+dir);

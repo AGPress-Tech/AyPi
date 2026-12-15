@@ -2615,7 +2615,7 @@ function setupFileManager(mainWindow) {
     const adminState = registerAdminStateIpc({
         ipcMain,
         browserWindow: BrowserWindow,
-        onManagementDisabled: () => { management.revoke(); workPlanner.revoke(); },
+        onManagementDisabled: () => management.revoke(),
     });
     const management = registerManagementIpc(
         mainWindow,
@@ -2626,8 +2626,7 @@ function setupFileManager(mainWindow) {
             getBackendUrl: resolveAypiBackendBaseUrl,
         },
     );
-    const workPlanner = registerWorkPlannerIpc(mainWindow, {
-        getCredential: adminState.getManagementCredential,
+    registerWorkPlannerIpc(mainWindow, {
         icon: getInterfaceIconPath,
     });
     registerWorkstations(mainWindow, adminState.canAccessManagement, {

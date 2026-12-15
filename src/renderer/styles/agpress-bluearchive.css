@@ -1245,6 +1245,36 @@ main {
   transform: none;
 }
 
+.speech-bubble.has-choices {
+  pointer-events: auto;
+  min-width: 210px;
+  max-width: 280px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.assistant-replies {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #ecdfc1;
+}
+.assistant-replies button {
+  border: 0;
+  padding: 3px 0;
+  background: transparent;
+  color: #966e17;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.assistant-replies button::before { content: "› "; }
+.assistant-replies button:hover:not(:disabled) { color: #463c31; }
+.assistant-replies button:focus-visible { outline: 2px solid #d59a1c; outline-offset: 3px; border-radius: 2px; }
+.assistant-replies button:disabled { opacity: .5; cursor: default; text-decoration: none; }
+
 footer {
   position: fixed;
   z-index: 10;
@@ -3354,6 +3384,7 @@ body.animation-lab-open .assistant {
     transition-duration: 0.12s;
   }
 }
+
 
 /* AGPress excludes the Blue Archive identity and pointer effects. */
 .assistant,

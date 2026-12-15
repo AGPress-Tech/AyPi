@@ -1,5 +1,6 @@
 import { createHomePages, PageDefinition } from "../../main/modules/home-pages";
 import { setupWorkstations } from "./workstations";
+import { installAssistantContextMenu } from "../modules/assistant-context-menu";
 import { setupBackups } from "./backups";
 import { setupMoldNotifications } from "./mold-notifications";
 import { gestureForDialogue } from "../modules/assistant-3d-motion";
@@ -168,6 +169,7 @@ const phrases = [
 ];
 
 let bubbleTimer: ReturnType<typeof setTimeout> | null = null;
+let assistantChoices: ReturnType<typeof installAssistantContextMenu> | null = null;
 let stopwatchElapsedMs = 0;
 let stopwatchStartedAt = 0;
 let stopwatchRunning = false;
@@ -595,6 +597,7 @@ function applyPersonalName() {
 
 function showBubble(text: string, duration = 2600) {
     if (!bubble) return;
+    if(bubble.classList.contains("has-choices"))return;
     bubble.textContent = IS_AGPRESS_INTERFACE ? text.replace(/,?\s*Sensei/gi, "") : personalize(text);
     bubble.classList.add("visible");
     if (bubbleTimer) clearTimeout(bubbleTimer);
@@ -772,6 +775,7 @@ function stopPattingAssistant(playEndAnimation = true) {
 }
 
 function initializeAssistant(character: string) {
+    assistantChoices?.close();
     if (!assistantPlayer || !assistant) return;
     stopPattingAssistant(false);
     const loadVersion = ++assistantLoadVersion;
@@ -985,7 +989,8 @@ function initializeAssistant(character: string) {
     });
 }
 
-function playAssistantReaction() {
+function playAssistantReaction(dialogue?: string) {
+    if(bubble?.classList.contains("has-choices")&&!dialogue)return false;
     if (assistant3d) {
         if (assistantSpeaking || !assistant3d.isReady()) return false;
         const reactions = assistantConfigs.arona.reactions.filter(
@@ -993,9 +998,9 @@ function playAssistantReaction() {
             ),
             reaction = reactions[Math.floor(Math.random() * reactions.length)],
             text =
-                typeof reaction.text === "function"
+                dialogue ?? (typeof reaction.text === "function"
                     ? reaction.text()
-                    : reaction.text;
+                    : reaction.text);
         const name = gestureForDialogue(text),
             duration = Math.min(
                 9000,
@@ -1013,7 +1018,7 @@ function playAssistantReaction() {
         assistantReactionTimer = setTimeout(() => {
             assistantSpeaking = false;
             assistantReactionTimer = null;
-            bubble?.classList.remove("visible");
+            if(!bubble?.classList.contains("has-choices"))bubble?.classList.remove("visible");
         }, duration + 120);
         return true;
     }
@@ -1060,11 +1065,11 @@ function playAssistantReaction() {
             Math.floor(Math.random() * differentAnimations.length)
         ];
     if (!reactionAnimation) return false;
-    const reactionText = selectedReaction
+    const reactionText = dialogue ?? (selectedReaction
         ? typeof selectedReaction.text === "function"
             ? selectedReaction.text()
             : selectedReaction.text
-        : "Tutto pronto. Quale modulo apriamo?";
+        : "Tutto pronto. Quale modulo apriamo?");
     const animationDuration =
         availableAnimations.find(
             (animation) => animation.name === reactionAnimation,
@@ -1099,7 +1104,7 @@ function playAssistantReaction() {
     const finish = () => {
         assistantSpeaking = false;
         spineAnimationState?.setEmptyAnimation(2, 0.28);
-        bubble?.classList.remove("visible");
+        if(!bubble?.classList.contains("has-choices"))bubble?.classList.remove("visible");
         assistantReactionTimer = null;
     };
     assistantReactionTimer = setTimeout(finish, visibleDuration + 120);
@@ -2027,10 +2032,33 @@ document
         );
     });
 
-assistantPlayer?.addEventListener("contextmenu", (event) => {
-    if (IS_AGPRESS_INTERFACE) return;
-    event.preventDefault();
-    openNamePanel();
+function finishAssistantChoice() {
+    if(assistantReactionTimer)clearTimeout(assistantReactionTimer);
+    if(bubbleTimer)clearTimeout(bubbleTimer);
+    assistantReactionTimer=null;bubbleTimer=null;
+    assistantSpeaking=false;
+    spineAnimationState?.setEmptyAnimation(2,0.28);
+}
+function askAssistantChoice() {
+    stopPattingAssistant(false);
+    if(patEndTimer)clearTimeout(patEndTimer);
+    patEndTimer=null;
+    finishAssistantChoice();
+    const question=currentAssistant==="plana"
+        ? "Sono qui, Sensei. Come posso aiutarti?"
+        : "Dimmi, Sensei! Che cosa vuoi fare?";
+    if(!playAssistantReaction(question))showBubble(question);
+    if(bubbleTimer)clearTimeout(bubbleTimer);
+    bubbleTimer=null;
+}
+assistantChoices = installAssistantContextMenu({
+    targets: [assistantPlayer, assistantHeadHitbox],
+    enabled: () => !IS_AGPRESS_INTERFACE,
+    bubble,
+    speak: askAssistantChoice,
+    finish: finishAssistantChoice,
+    rename: openNamePanel,
+    error: message => showBubble(message, 4500),
 });
 document.getElementById("nameClose")?.addEventListener("click", closeNamePanel);
 document
@@ -2195,7 +2223,7 @@ document
         });
     });
 
-assistantPlayer?.addEventListener("click", playAssistantReaction);
+assistantPlayer?.addEventListener("click", () => { playAssistantReaction(); });
 assistantPlayer?.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -2225,10 +2253,6 @@ assistantHeadHitbox?.addEventListener("pointercancel", () =>
 assistantHeadHitbox?.addEventListener("lostpointercapture", () =>
     stopPattingAssistant(true),
 );
-assistantHeadHitbox?.addEventListener("contextmenu", (event) => {
-    event.preventDefault();
-    openNamePanel();
-});
 assistantHeadHitbox?.addEventListener("keydown", (event) => {
     if ((event.key === "Enter" || event.key === " ") && !event.repeat) {
         event.preventDefault();

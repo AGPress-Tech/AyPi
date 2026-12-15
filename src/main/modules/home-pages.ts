@@ -307,10 +307,5 @@ export function createHomePages(
             },
         ],
     };
-    if (MODULE_THEME === "bluearchive") pages.moduli.actions!.push({
-        label: "Programma di lavoro",
-        description: "Progetti, aggiornamenti, storico e dashboard personale",
-        channel: "work-planner-open", invoke: true, requiresAdmin: true, adminOnly: true,
-    });
     return pages;
 }

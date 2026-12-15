@@ -39,6 +39,11 @@ for (const [key, page] of Object.entries(createHomePages("bluearchive"))) {
         });
 }
 stationCatalog.push({
+    id: "work-planner-open",
+    label: "Programma di lavoro (assistente Blue Archive)",
+    channel: "work-planner-open",
+});
+stationCatalog.push({
     id: "open-forge-window",
     label: "AyPi FORGE",
     parent: "section:mes-scada",

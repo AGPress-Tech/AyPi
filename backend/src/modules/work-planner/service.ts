@@ -10,6 +10,7 @@ function schema() {
         CREATE TABLE IF NOT EXISTS work_planner_imports(hash TEXT PRIMARY KEY, payload TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS work_planner_preferences(actor TEXT PRIMARY KEY, payload TEXT NOT NULL);`);
 }
+export function initializeWorkPlanner() { schema(); }
 function rows(sql: string, params: any[] = []) {
     const stmt = getSqliteDatabase().prepare(sql);
     try { stmt.bind(params); const out: any[] = []; while (stmt.step()) out.push(stmt.getAsObject()); return out; } finally { stmt.free(); }
@@ -27,13 +28,18 @@ function requestId(raw: any) {
 function event(entity: Project, request: string, kind: string, actor: string, note: string, previous: Project | null, extra: any = {}) {
     const entry = { id: randomUUID(), projectId: entity.id, revision: entity.revision, kind, actor, note, recordedAt: new Date().toISOString(), previous, snapshot: entity, ...extra };
     getSqliteDatabase().run("INSERT INTO work_planner_events VALUES (?,?,?,?,?)", [entry.id, entity.id, request, entry.recordedAt, JSON.stringify(entry)]);
+    return entry;
 }
 function put(entity: Project) {
     getSqliteDatabase().run("INSERT INTO work_planner_projects VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,payload=excluded.payload", [entity.id, entity.revision, JSON.stringify(entity)]);
 }
 export function snapshot() {
     schema();
-    return { projects: rows("SELECT payload FROM work_planner_projects").map(r => JSON.parse(r.payload)), imports: rows("SELECT payload FROM work_planner_imports").map(r => JSON.parse(r.payload)) };
+    const activity=rows("SELECT id,project_id,recorded_at,payload FROM work_planner_events").flatMap(r=>{
+        const kind=JSON.parse(r.payload).kind;
+        return ["git","update","edit"].includes(kind)?[{id:r.id,projectId:r.project_id,kind,at:r.recorded_at}]:[];
+    });
+    return { projects: rows("SELECT payload FROM work_planner_projects").map(r => JSON.parse(r.payload)), imports: rows("SELECT payload FROM work_planner_imports").map(r => JSON.parse(r.payload)), activity };
 }
 export function history(id: string) {
     schema(); project(id);
@@ -55,7 +61,8 @@ export function saveProject(raw: any, actor: string) {
     if (duplicate) {
         if (JSON.parse(duplicate.payload).requestFingerprint !== requestFingerprint) throw new HttpError(409, "Identificativo operazione già usato con dati diversi. Ricaricare la scheda prima di riprovare.");
         if (raw.id && raw.id !== duplicate.project_id) throw badRequest("Operazione già usata per un altro progetto.");
-        return { project: project(duplicate.project_id), duplicate: true };
+        const e=JSON.parse(duplicate.payload);
+        return { project: project(duplicate.project_id), duplicate: true, activity:{id:e.id,projectId:e.projectId,kind:e.kind,at:e.recordedAt} };
     }
     const previous = raw.id ? project(text(raw.id, "ID", 100)) : null;
     if (previous?.managed === "aypi-git") Object.assign(fields,{title:"Aypi",priority:"ALTA",subject:"AyPi"});
@@ -64,8 +71,8 @@ export function saveProject(raw: any, actor: string) {
     if (raw.kind === "update" && !note) throw badRequest("Scrivi una nota per l'aggiornamento.");
     const now = new Date().toISOString();
     const entity: Project = { ...fields, id: previous?.id || randomUUID(), revision: (previous?.revision || 0) + 1, recordedAt: previous?.recordedAt || now, modifiedAt: now, ...(previous?.origin ? {origin: previous.origin} : {}), ...(previous?.managed?{managed:previous.managed}:{}) };
-    runSqliteTransaction(() => { put(entity); event(entity, key, previous ? (raw.kind === "update" ? "update" : "edit") : "create", actor, note, previous, {requestFingerprint}); });
-    return { project: entity };
+    const e=runSqliteTransaction(() => { put(entity); return event(entity, key, previous ? (raw.kind === "update" ? "update" : "edit") : "create", actor, note, previous, {requestFingerprint}); });
+    return { project: entity, activity:{id:e.id,projectId:e.projectId,kind:e.kind,at:e.recordedAt} };
 }
 export function importWorkbook(raw: any, actor: string) {
     schema();

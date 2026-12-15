@@ -9,6 +9,7 @@ assert(commits.length>0);assert.equal(new Set(commits.map(c=>c.hash)).size,commi
 assert.equal(git.syncGitHistory({commits}).added,commits.length);assert.equal(git.syncGitHistory({commits}).added,0);
 let p=svc.snapshot().projects[0];assert.equal(p.title,'Aypi');assert.equal(p.priority,'ALTA');assert.equal(p.subject,'AyPi');
 const history=svc.history(p.id),byHash=new Map(commits.map(c=>[c.hash,c]));assert.equal(history.length,commits.length);
+assert.equal(svc.snapshot().activity.length,commits.length);assert(svc.snapshot().activity.every(e=>e.kind==='git'&&e.projectId==='aypi-git'));
 for(const e of history){const c=byHash.get(e.commit.hash);assert.equal(e.recordedAt,new Date(c.date).toISOString());assert.equal(e.note,c.message);assert.equal(e.actor,c.author);}
 const updated=svc.saveProject({id:p.id,revision:p.revision,kind:'update',requestId:randomUUID(),note:'Nota manuale',project:{...p,title:'Tentativo rinomina',priority:'BASSA',subject:'Altro'}},'Test').project;
 assert.equal(updated.title,'Aypi');assert.equal(updated.priority,'ALTA');assert.equal(updated.subject,'AyPi');assert.equal(git.syncGitHistory({commits}).added,0);assert.equal(svc.history(p.id).length,commits.length+1);

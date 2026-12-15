@@ -9,28 +9,32 @@ import { parseWorkPlan, WORK_PLAN_SOURCE } from "./import";
 import { readAypiCommits } from "./git";
 
 export function registerWorkPlannerIpc(main: BrowserWindow, options: {
-    getCredential: () => string | null; icon: () => string;
+    icon: () => string;
     request?: typeof requestAypiBackend; stationAllowed?: () => boolean; source?: string; repository?: string | false;
 }) {
     let win: BrowserWindow | null = null;
     let pendingImport: { token: string; data: ReturnType<typeof parseWorkPlan>; expires: number } | null = null;
     const request = options.request || requestAypiBackend;
     const allowed = () => {
-        try { return !!options.getCredential() && !main.isDestroyed() && new URL(main.webContents.getURL()).searchParams.get("theme") === "bluearchive" && (options.stationAllowed || (() => canAccessStationEntry("work-planner-open")))(); }
+        try { return !main.isDestroyed() && new URL(main.webContents.getURL()).searchParams.get("theme") === "bluearchive" && (options.stationAllowed || (() => canAccessStationEntry("work-planner-open")))(); }
         catch { return false; }
     };
-    // Hide immediately when F2/theme access ends, retaining any unsaved draft.
+    // Hide on home/theme navigation, retaining any unsaved draft.
     // Every IPC is still denied until the home session is authorized again.
     const revoke = () => { pendingImport = null; if(win&&!win.isDestroyed())win.hide(); };
     main.webContents.on("did-start-navigation", (_e, _url, inPlace, isMainFrame) => { if (!inPlace && isMainFrame) revoke(); });
     main.once("closed", () => { pendingImport=null; if(win&&!win.isDestroyed())win.destroy(); win=null; });
     const backend = async (endpoint: string, method = "GET", body?: any) => {
-        if (!allowed()) throw Error("Sessione amministratore Blue Archive non attiva.");
-        return request("/api/work-planner" + endpoint, { method, ...(body === undefined ? {} : {body}), headers: { "x-aypi-admin-password": options.getCredential()!, "x-aypi-theme": "bluearchive" } });
+        if (!allowed()) throw Error("Accesso Blue Archive non disponibile.");
+        return request("/api/work-planner" + endpoint, { method, ...(body === undefined ? {} : {body}), headers: { "x-aypi-theme": "bluearchive" } });
     };
+    ipcMain.handle("assistant-context-menu", async event => {
+        if (event.sender !== main.webContents || main.isDestroyed() || new URL(main.webContents.getURL()).searchParams.get("theme") !== "bluearchive") return {ok:false,error:"Interazione disponibile solo nell'assistente Blue Archive."};
+        return {ok:true,workPlannerEnabled:allowed()};
+    });
     ipcMain.handle("work-planner-open", async event => {
         try {
-            if (event.sender !== main.webContents || !allowed()) throw Error("Programma di lavoro disponibile solo in Blue Archive, dopo F2 e password amministratore.");
+            if (event.sender !== main.webContents || !allowed()) throw Error("Programma di lavoro disponibile solo in Blue Archive e nelle postazioni abilitate.");
             if (win && !win.isDestroyed()) { if(win.isMinimized()) win.restore(); win.show(); win.focus(); return {ok:true}; }
             const next = new BrowserWindow({ width:1480, height:940, minWidth:1000, minHeight:680, show:false, title:"AyPi · Programma di lavoro", icon:options.icon(), backgroundColor:"#edf8ff", webPreferences:{nodeIntegration:true,contextIsolation:false} });
             win = next; next.setMenu(null); next.maximize();
@@ -45,7 +49,7 @@ export function registerWorkPlannerIpc(main: BrowserWindow, options: {
     });
     const handle = (channel: string, action: (payload: any) => any) => ipcMain.handle(channel, async (event, payload) => {
         try {
-            if (!allowed() || !win || event.sender !== win.webContents) throw Error("Finestra non autorizzata o sessione F2 terminata.");
+            if (!allowed() || !win || event.sender !== win.webContents) throw Error("Finestra non autorizzata o accesso Blue Archive terminato.");
             const owner = win, result = await action(payload);
             if (!allowed() || win !== owner || owner.isDestroyed()) throw Error("Sessione terminata.");
             return {ok:true,...result};
