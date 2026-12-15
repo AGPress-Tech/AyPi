@@ -54,6 +54,7 @@ import { registerAdminStateIpc } from "./file-manager/admin-state-ipc";
 import { registerWorkstations, canAccessStationEntry } from "./workstations";
 import { registerBackupsIpc } from "./backups-ipc";
 import { registerManagementIpc } from "./management/ipc";
+import { registerWorkPlannerIpc } from "./work-planner/ipc";
 import { registerArticleOrdersIpc } from "./article-orders/ipc";
 import { registerTurningAnalysisIpc } from "./turning-analysis/ipc";
 import { registerCustomerAnalysisIpc } from "./customer-analysis/ipc";
@@ -2614,7 +2615,7 @@ function setupFileManager(mainWindow) {
     const adminState = registerAdminStateIpc({
         ipcMain,
         browserWindow: BrowserWindow,
-        onManagementDisabled: () => management.revoke(),
+        onManagementDisabled: () => { management.revoke(); workPlanner.revoke(); },
     });
     const management = registerManagementIpc(
         mainWindow,
@@ -2625,6 +2626,10 @@ function setupFileManager(mainWindow) {
             getBackendUrl: resolveAypiBackendBaseUrl,
         },
     );
+    const workPlanner = registerWorkPlannerIpc(mainWindow, {
+        getCredential: adminState.getManagementCredential,
+        icon: getInterfaceIconPath,
+    });
     registerWorkstations(mainWindow, adminState.canAccessManagement, {
         getCredential: adminState.getManagementCredential,
     });

@@ -1,0 +1,53 @@
+/* Shared operational scale. Compact data controls, login and document content
+   retain their own geometry; this sheet belongs after the module styles. */
+body.aypi-control-scale {
+  --ops-control-height: 34px;
+  --ops-control-font-size: 13px;
+  --ops-control-radius: 6px;
+  --ops-module-title-size: 23px;
+  --ops-ui-font: "Segoe UI", "Yu Gothic UI", sans-serif;
+  font-family: var(--ops-ui-font);
+}
+html body.aypi-control-scale :is(.topbar, .forge-header) h1,
+html body.aypi-control-scale .utility-header h2,
+html body.aypi-control-scale.assignees-manager .topbar h1 {
+  font: 700 var(--ops-module-title-size)/1.15 var(--ops-ui-font);
+  letter-spacing: -.6px;
+}
+html:root body.aypi-operations.aypi-control-scale :is(button, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="month"], input[type="email"], input[type="password"], select, textarea):not(:where(
+  .aypi-login-dialog *, .aypi-login-embedded *, .instruction-paper *,
+  .rich-toolbar *, .editor-toolbar *, .quality-ruler-handle, .tiptap *, .ProseMirror *,
+  .module-card, .home-action, .chart-icon, .chart-icon-button,
+  .panel-actions *, .analysis-html-legend *,
+  .row-link, .row-toggle, .document-expand, .bom-link, .document-link,
+  .sort-header-button, .table-column-resize-handle,
+  .folder-tree-native__toggle, .folder-tree-native__select,
+  .fp-assignees-form > .fp-btn
+)) {
+  box-sizing: border-box;
+  min-height: var(--ops-control-height);
+  height: auto;
+  padding: 6px 10px;
+  border-radius: var(--ops-control-radius);
+  font-family: var(--ops-ui-font);
+  font-size: var(--ops-control-font-size);
+  font-weight: 400;
+  line-height: 20px;
+}
+html:root body.aypi-operations.aypi-control-scale :is(input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="month"], input[type="email"], input[type="password"], select):not(:where(.aypi-login-dialog *, .aypi-login-embedded *, .instruction-paper *, .rich-toolbar *, .editor-toolbar *, .panel-actions *, .analysis-html-legend *)) {
+  height: var(--ops-control-height);
+}
+/* A multiline action may grow; a file name or translated label must not clip. */
+html body.aypi-control-scale button:not(:where(.aypi-login-dialog *, .aypi-login-embedded *, .instruction-paper *, .rich-toolbar *, .editor-toolbar *, .tiptap *, .ProseMirror *)) {
+  font-family: var(--ops-ui-font);
+}
+html body.aypi-control-scale.aypi-utilities .utility-header {
+  justify-content: flex-start;
+  gap: 20px;
+}
+html body.aypi-control-scale.aypi-utilities button {
+  font-weight: 400;
+}
+html body.aypi-control-scale.management-window .topbar .aypi-module-logo {
+  --aypi-logo-size: clamp(29px, 2.25vw, 36px);
+}

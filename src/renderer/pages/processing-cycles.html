@@ -14,9 +14,10 @@
     <link rel="stylesheet" href="../styles/utilities/aypi-module-brand.css">
     <link rel="stylesheet" href="../styles/utilities/aypi-operations-ui.css">
     <link rel="stylesheet" href="../styles/processing-cycles.css">
+    <link rel="stylesheet" href="../styles/utilities/aypi-control-scale.css" media="screen">
 </head>
 
-<body class="aypi-operations engineering-module processing-cycles-window">
+<body class="aypi-operations engineering-module processing-cycles-window aypi-control-scale">
     <header class="topbar">
         <div class="aypi-module-logo" role="img" aria-label="AyPi"><span class="aypi-module-logo__halo"
                 aria-hidden="true"></span><span class="aypi-module-logo__ay">Ay</span><span
@@ -38,8 +39,9 @@
                             class="home-action__code">02 // NUOVO</span><strong>Inserisci nuovo
                             ciclo</strong><small>Compila la scheda e le fasi di produzione</small></button><button
                         id="openCyclesFolder" class="home-action"><span class="home-action__code">03 // CARTELLA</span>
-                        <strong>Apri Cartella Cicli</strong><small>Apri il precedente archivio sul server</small></button><button
-                        id="close" class="home-action home-action--quiet"><span class="home-action__code">ESC //
+                        <strong>Apri Cartella Cicli</strong><small>Apri il precedente archivio sul
+                            server</small></button><button id="close" class="home-action home-action--quiet"><span
+                            class="home-action__code">ESC //
                             USCITA</span><strong>Chiudi modulo</strong><small>Torna alla schermata
                             principale</small></button></div>
             </article>
@@ -70,8 +72,9 @@
             <div class="toolbar form-toolbar"><button id="formBack">Indietro</button><button
                     id="newFromForm">Nuovo</button><button id="saveCycle" class="primary">Salva ciclo</button><button
                     id="editCycle">Modifica</button><button id="copyCycle">Copia ciclo</button><button
-                    id="deleteCycle">Elimina</button><button id="printCycle">Stampa / PDF</button><button id="cycleInstruction" title="Consulta l’istruzione di lavoro IL54-7">Istruzioni · IL54-7</button><span
-                    id="formMode"></span></div>
+                    id="deleteCycle">Elimina</button><button id="printCycle">Stampa / PDF</button><button
+                    id="cycleInstruction" title="Consulta l’istruzione di lavoro IL54-7">Istruzioni ·
+                    IL54-7</button><span id="formMode"></span></div>
             <form id="cycleForm" data-aypi-form="saveCycle">
                 <article class="sheet cycle-sheet">
                     <header class="sheet-head">

@@ -1,4 +1,5 @@
 import { registerToolingRoutes } from "../modules/tooling/routes";
+import { registerWorkPlannerRoutes } from "../modules/work-planner/routes";
 import { registerBackupRoutes } from "../modules/backups/routes";
 import { isBackupRecoveryRequired } from "../shared/ops/maintenance";
 import { registerSupplierEvaluationRoutes } from "../modules/supplier-evaluation/routes";
@@ -27,6 +28,7 @@ import { backendConfig } from "../config";
 import { getTelegramBotServiceStatus } from "../modules/telegram-bot/service";
 
 export function registerRoutes(router: Router) {
+    registerWorkPlannerRoutes(router);
     registerBackupRoutes(router);
     registerMaintenanceRoutes(router);
     registerMeasurementRoutes(router);
@@ -39,6 +41,7 @@ export function registerRoutes(router: Router) {
             service: "aypi-backend",
             backupRecoveryRequired: isBackupRecoveryRequired(),
             modules: [
+                "work-planner",
                 "maintenance",
                 "ferie-permessi",
                 "shared",

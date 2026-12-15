@@ -21,7 +21,8 @@ export type StationEntry = {
     retired?: boolean;
 };
 export const stationCatalog: StationEntry[] = [];
-for (const [key, page] of Object.entries(createHomePages("standard"))) {
+// Include Blue Archive-only modules in the station catalog as well.
+for (const [key, page] of Object.entries(createHomePages("bluearchive"))) {
     const parent = `section:${key}`;
     stationCatalog.push({
         id: parent,

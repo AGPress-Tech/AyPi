@@ -14,9 +14,10 @@
     <link rel="stylesheet" href="../styles/bom-analysis.css">
     <link rel="stylesheet" href="../styles/table-sorting.css">
     <link rel="stylesheet" href="../styles/stock-analysis.css">
+    <link rel="stylesheet" href="../styles/utilities/aypi-control-scale.css" media="screen">
 </head>
 
-<body class="aypi-operations article-orders-window bom-window stock-window">
+<body class="aypi-operations article-orders-window bom-window stock-window aypi-control-scale">
     <header class="topbar">
         <div class="aypi-module-logo" role="img" aria-label="AyPi"><span class="aypi-module-logo__halo"
                 aria-hidden="true"></span><span class="aypi-module-logo__ay">Ay</span><span
@@ -52,38 +53,39 @@
                         <option value="minimum">Sotto scorta minima</option>
                     </select></label>
                 <div id="stockRuleGroups"></div>
-                <details class="filter-group"><summary>Filtri rapidi</summary>
-                <details class="filter-group" open>
-                    <summary>Articolo</summary>
-                    <div class="stock-fields"><label class="stock-field">Codice<input id="article" type="search"
-                                maxlength="128"></label><label class="stock-check"><input id="exactArticle"
-                                type="checkbox">Codice esatto</label><label class="stock-field">Descrizione<input
-                                id="description" type="search" maxlength="256"></label></div>
-                </details>
-                <label class="stock-field">Unità di misura<select id="unit">
-                        <option value="">Tutte</option>
-                    </select></label>
-                <details class="filter-group" id="storages">
-                    <summary>Magazzini <span class="badge" id="storageCount">Tutti</span></summary>
-                    <div class="stock-storage-actions"><button type="button" id="allStorages">Tutti</button></div>
-                    <div id="storageOptions" class="stock-checkboxes"></div>
-                </details>
                 <details class="filter-group">
-                    <summary>Proprietà e soggetto</summary>
-                    <div class="stock-fields"><label class="stock-field">Proprietà merce<select id="ownership">
-                                <option value="all">Tutte</option>
-                                <option value="own">Aziendale</option>
-                                <option value="third">Di terzi</option>
-                                <option value="unknown">Non definita</option>
-                            </select></label><label class="stock-field">Nome / codice soggetto<input id="subject"
-                                type="search" maxlength="256"></label><label class="stock-field">Codice soggetto
-                            esatto<input id="subjectCode" type="search" maxlength="128"></label><label
-                            class="stock-field">Tipo soggetto<select id="subjectKind">
-                                <option value="">Tutti</option>
-                                <option value="customer">Cliente</option>
-                                <option value="supplier">Fornitore</option>
-                            </select></label></div>
-                </details>
+                    <summary>Filtri rapidi</summary>
+                    <details class="filter-group" open>
+                        <summary>Articolo</summary>
+                        <div class="stock-fields"><label class="stock-field">Codice<input id="article" type="search"
+                                    maxlength="128"></label><label class="stock-check"><input id="exactArticle"
+                                    type="checkbox">Codice esatto</label><label class="stock-field">Descrizione<input
+                                    id="description" type="search" maxlength="256"></label></div>
+                    </details>
+                    <label class="stock-field">Unità di misura<select id="unit">
+                            <option value="">Tutte</option>
+                        </select></label>
+                    <details class="filter-group" id="storages">
+                        <summary>Magazzini <span class="badge" id="storageCount">Tutti</span></summary>
+                        <div class="stock-storage-actions"><button type="button" id="allStorages">Tutti</button></div>
+                        <div id="storageOptions" class="stock-checkboxes"></div>
+                    </details>
+                    <details class="filter-group">
+                        <summary>Proprietà e soggetto</summary>
+                        <div class="stock-fields"><label class="stock-field">Proprietà merce<select id="ownership">
+                                    <option value="all">Tutte</option>
+                                    <option value="own">Aziendale</option>
+                                    <option value="third">Di terzi</option>
+                                    <option value="unknown">Non definita</option>
+                                </select></label><label class="stock-field">Nome / codice soggetto<input id="subject"
+                                    type="search" maxlength="256"></label><label class="stock-field">Codice soggetto
+                                esatto<input id="subjectCode" type="search" maxlength="128"></label><label
+                                class="stock-field">Tipo soggetto<select id="subjectKind">
+                                    <option value="">Tutti</option>
+                                    <option value="customer">Cliente</option>
+                                    <option value="supplier">Fornitore</option>
+                                </select></label></div>
+                    </details>
                 </details>
             </div>
             <div class="filter-actions"><button type="submit" class="primary">Cerca</button><button id="reset"

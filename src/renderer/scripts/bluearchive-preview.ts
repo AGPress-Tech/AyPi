@@ -1262,7 +1262,7 @@ function renderActions(page: PageDefinition) {
     pageContent.innerHTML = (page.actions || [])
         .map(
             (action, index) => `
-        <button ${stations.access(action.addressKey || action.channel!) === "hidden" ? "hidden" : ""} ${stations.access(action.addressKey || action.channel!) !== "accessible" ? "disabled" : ""} class="module-card ${tones[index % tones.length]} ${action.requiresAdmin && !managementAccess ? "access-restricted" : ""}" ${action.requiresAdmin ? `data-admin-required="true" aria-disabled="${!managementAccess}"` : ""} data-action-index="${index}" data-label="${action.label}">
+        <button ${stations.access(action.addressKey || action.channel!) === "hidden" || (action.adminOnly && !managementAccess) ? "hidden" : ""} ${stations.access(action.addressKey || action.channel!) !== "accessible" ? "disabled" : ""} class="module-card ${tones[index % tones.length]} ${action.requiresAdmin && !managementAccess ? "access-restricted" : ""}" ${action.requiresAdmin ? `data-admin-required="true" aria-disabled="${!managementAccess}"` : ""} ${action.adminOnly ? 'data-admin-only="true"' : ""} data-action-index="${index}" data-label="${action.label}">
             <span class="card-code">${page.code}-${String(index + 1).padStart(2, "0")}</span>
             <span class="card-icon ${icons[index % icons.length]}"><i></i></span>
             <span class="card-title">${action.label}</span>
@@ -1286,7 +1286,7 @@ function renderActions(page: PageDefinition) {
                     return;
                 if (action?.requiresAdmin && !managementAccess) {
                     const text =
-                        "Il Controllo di gestione è riservato agli amministratori. Premi F2 per accedere come amministratore.";
+                        `${action.label} è riservato agli amministratori. Premi F2 per accedere come amministratore.`;
                     if (IS_AGPRESS_INTERFACE)
                         await require("electron").ipcRenderer.invoke(
                             "analysis-access-denied",
@@ -1766,6 +1766,10 @@ function updateManagementAccess(enabled: boolean) {
         .forEach((button) => {
             button.classList.toggle("access-restricted", !enabled);
             button.setAttribute("aria-disabled", String(!enabled));
+            if (button.dataset.adminOnly === "true") {
+                const action = pages[currentPageKey]?.actions?.[Number(button.dataset.actionIndex)];
+                button.hidden = !enabled || !action || stations.access(action.addressKey || action.channel!) === "hidden";
+            }
         });
 }
 managementIpc.on("admin-state-changed", (_event, state) =>

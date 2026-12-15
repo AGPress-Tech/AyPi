@@ -6,6 +6,7 @@ export type ActionItem = {
     channelArgs?: unknown[];
     invoke?: boolean;
     requiresAdmin?: boolean;
+    adminOnly?: boolean;
     page?: string;
 };
 
@@ -306,5 +307,10 @@ export function createHomePages(
             },
         ],
     };
+    if (MODULE_THEME === "bluearchive") pages.moduli.actions!.push({
+        label: "Programma di lavoro",
+        description: "Progetti, aggiornamenti, storico e dashboard personale",
+        channel: "work-planner-open", invoke: true, requiresAdmin: true, adminOnly: true,
+    });
     return pages;
 }
