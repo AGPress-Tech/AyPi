@@ -1,3 +1,7 @@
+import { CalculatedColumn, prepareCalculations } from "../../main/modules/turning-analysis/calculated-columns";
+import { rateComparison } from "../../main/modules/turning-analysis/rate-comparison";
+import { formatAnalysisNumber } from "../../main/modules/analysis-number";
+import { openCalculatedEditor } from "./turning-calculated-editor";
 import { continueTableOnScroll } from "./table-scroll-loader";
 import * as XLSX from "xlsx";
 import type {
@@ -58,7 +62,42 @@ const state = () => {
         });
     return states.get(sheetName)!;
 };
-const sheet = () => data!.sheets.find((s) => s.name === sheetName)!;
+type WorkbookOptions = { definitions?: CalculatedColumn[]; save?: (definitions: CalculatedColumn[]) => Promise<void>; openEntity?: (dimension: "machine" | "customer" | "article", value: string, multiple?: boolean) => void; selection?: {machines:string[];customers:string[];articles:string[]} };
+let options: WorkbookOptions = {};
+const noCalculations: CalculatedColumn[] = [];
+let derived: { source: WorkbookTable; definitions: CalculatedColumn[]; table: WorkbookTable } | null = null;
+const sheet = (): WorkbookTable => {
+    const source=data!.sheets.find(s=>s.name===sheetName)!, definitions=options.definitions || noCalculations;
+    if(!definitions.length) return source;
+    if(derived?.source===source && derived.definitions===definitions) return derived.table;
+    const calculate=prepareCalculations(definitions);
+    const table={...source,columns:[...source.columns,...definitions.map(c=>({key:c.id,label:c.label}))],rows:source.rows.map(row=>{
+        const values=calculate(Object.fromEntries(source.columns.map((c,i)=>[c.key,row.cells[i]?.value])));
+        return {...row,cells:[...row.cells,...definitions.map(c=>({value:values[c.id] as number|null,display:values[c.id]===null?"":formatAnalysisNumber(values[c.id] as number),formula:c.formula}))]};
+    })};
+    derived={source,definitions,table};return table;
+};
+function rateDecoration(row: WorkbookTable["rows"][number], key: string) {
+    if(key!=="L") return "";
+    const source=sheet(), machine=row.cells[source.columns.findIndex(c=>c.key==="T")]?.value;
+    const actual=row.cells[source.columns.findIndex(c=>c.key==="L")]?.value;
+    const reference=data!.machineRates?.[String(machine??"").trim()], comparison=rateComparison(actual,reference);
+    if(!comparison) return "";
+    return ' data-rate-status="'+(comparison.below?'below':'above')+'" data-rate-intensity="'+comparison.intensity+'" style="background-color:hsl('+(comparison.below?3:142)+' 65% '+(94-24*comparison.intensity)+'%);color:'+(comparison.below?'#801c18':'#12582e')+'"';
+}
+function rateNote(row: WorkbookTable["rows"][number], key: string) {
+    if(key!=="L")return "";
+    const source=sheet(),machine=String(row.cells[source.columns.findIndex(c=>c.key==="T")]?.value??"").trim();
+    const reference=data!.machineRates?.[machine];
+    return typeof reference==="number" ? ` · Riferimento macchina ${machine}: ${formatAnalysisNumber(reference)} €/h` : " · Riferimento macchina non disponibile";
+}
+function identityCell(key:string, cell:WorkbookCell|undefined) {
+    const dimension=key==="T"?"machine":key==="A"?"customer":key==="C"?"article":null;
+    const value=String(cell?.value??"").trim();
+    if(!options.openEntity||!dimension||!value)return esc(cell?.display);
+    const field=dimension==="machine"?"machines":dimension==="customer"?"customers":"articles";
+    return `<button class="row-link" title="Apri dettaglio · Ctrl/Cmd+clic per confrontare" aria-pressed="${!!options.selection?.[field].includes(value)}" data-workbook-entity="${dimension}" data-workbook-value="${esc(value)}">${esc(cell?.display)}</button>`;
+}
 const folded = (v: unknown) => String(v ?? "").toLocaleLowerCase("it");
 function ruleMatches(row: WorkbookTable["rows"][number], r: Rule) {
     const index = sheet().columns.findIndex((c) => c.key === r.field),
@@ -160,7 +199,7 @@ function drawRows() {
                                           : /^(?:(?:nr\.?|n[.??'?]?|numero)\s*)?ordine$/i.test(c.label.trim()) && cell?.value != null && String(cell.value).trim()
                                             ? `data-analysis-document-no="${esc(cell.value)}" data-analysis-document-kind="order"`
                                           : "";
-                            return `<td ${context} class="${typeof cell?.value === "number" ? "numeric" : ""}" title="${esc(cell?.formula ? "=" + cell.formula : cell?.display)}">${esc(cell?.display)}</td>`;
+                            return `<td ${context} ${rateDecoration(row,c.key)} class="${typeof cell?.value === "number" ? "numeric" : ""}" title="${esc((cell?.formula ? "=" + cell.formula : cell?.display)+rateNote(row,c.key))}">${identityCell(c.key,cell)}</td>`;
                         })
                         .join("")}</tr>`,
             )
@@ -235,7 +274,7 @@ function render() {
         visible = source.columns.filter(
             (c) => !s.visible.length || s.visible.includes(c.key),
         );
-    host.innerHTML = `<article class="panel workbook-panel"><div class="panel-head workbook-tools"><h2>Vista Excel</h2><label>Cerca nel foglio<input id="workbookSearch" type="search" value="${esc(s.search)}"></label><details data-filter-popover><summary>Filtri avanzati${s.rules.length ? " · " + s.rules.length : ""}</summary><div class="workbook-filter-popup"><div id="workbookRules"></div><div class="workbook-actions"><button id="workbookAddRule">+ Condizione</button><button id="workbookApply" class="primary">Applica filtri</button></div></div></details><details data-filter-popover><summary>Colonne</summary><div class="columns-popup workbook-column-picker">${source.columns.map((c) => `<label><input type="checkbox" data-visible="${c.key}" ${visible.some((v) => v.key === c.key) ? "checked" : ""}>${esc(c.label)}</label>`).join("")}</div></details><button id="workbookReset">Ripristina filtri</button></div><div class="table-scroll" tabindex="0"><table id="workbookTable"><thead><tr>${visible.map((c) => `<th>${esc(c.label)}</th>`).join("")}</tr><tr class="workbook-column-search">${visible.map((c) => `<td><input type="search" data-column-search="${c.key}" value="${esc(s.columns[c.key])}" aria-label="Filtra ${esc(c.label)}" placeholder="Filtra…"></td>`).join("")}</tr></thead><tbody></tbody></table></div><div class="table-footer"><span id="workbookCount"></span></div></article>`;
+    host.innerHTML = `<article class="panel workbook-panel"><div class="panel-head workbook-tools"><h2>Vista Excel</h2><label>Cerca nel foglio<input id="workbookSearch" type="search" value="${esc(s.search)}"></label><details data-filter-popover><summary>Filtri avanzati${s.rules.length ? " · " + s.rules.length : ""}</summary><div class="workbook-filter-popup"><div id="workbookRules"></div><div class="workbook-actions"><button id="workbookAddRule">+ Condizione</button><button id="workbookApply" class="primary">Applica filtri</button></div></div></details><details data-filter-popover><summary>Colonne</summary><div class="columns-popup workbook-column-picker">${source.columns.map((c) => `<label><input type="checkbox" data-visible="${c.key}" ${visible.some((v) => v.key === c.key) ? "checked" : ""}>${esc(c.label)}</label>`).join("")}</div></details><button data-calculated-open id="workbookCalculated">Colonne calcolate</button><button id="workbookReset">Ripristina filtri</button></div><div class="table-scroll" tabindex="0"><table id="workbookTable"><thead><tr>${visible.map((c) => `<th>${esc(c.label)}</th>`).join("")}</tr><tr class="workbook-column-search">${visible.map((c) => `<td><input type="search" data-column-search="${c.key}" value="${esc(s.columns[c.key])}" aria-label="Filtra ${esc(c.label)}" placeholder="Filtra…"></td>`).join("")}</tr></thead><tbody></tbody></table></div><div class="table-footer"><span id="workbookCount"></span></div></article>`;
     const table = host.querySelector<HTMLTableElement>("#workbookTable")!,
         columns = visible;
     const change = (next: SortCriterion[]) => {
@@ -246,6 +285,36 @@ function render() {
     updateSortingBar(table, columns, s.sort, change);
     drawRules();
     drawRows();
+    host.querySelector("#workbookCalculated")!.addEventListener("click",()=>openCalculatedEditor({
+        columns:sheet().columns.filter(c=>!c.key.startsWith("calc-")),definitions:options.definitions||[],
+        save:async definitions=>{
+            if(!options.save) throw Error("Salvataggio personale non disponibile.");
+            const previous=new Set((options.definitions||[]).map(c=>c.id));
+            const scroll=host!.querySelector(".table-scroll")!;
+            const position={top:scroll.scrollTop,left:scroll.scrollLeft};
+            await options.save(definitions); options.definitions=definitions;derived=null;
+            for(const column of definitions) if(!previous.has(column.id)&&!s.visible.includes(column.id))s.visible.push(column.id);
+            s.visible=s.visible.filter(key=>!key.startsWith("calc-")||definitions.some(c=>c.id===key));
+            const retained=(key:string)=>!key.startsWith("calc-")||definitions.some(c=>c.id===key);
+            s.rules=s.rules.filter(rule=>retained(rule.field));s.sort=s.sort.filter(rule=>retained(rule.key));
+            for(const key of Object.keys(s.columns))if(!retained(key))delete s.columns[key];
+            render();const next=host!.querySelector(".table-scroll")!;next.scrollTop=position.top;next.scrollLeft=position.left;
+        }
+    }));
+    table.addEventListener("click",event=>{
+        const button=(event.target as HTMLElement).closest<HTMLButtonElement>("[data-workbook-entity]");
+        if(button) {
+            const multiple=(event as MouseEvent).ctrlKey||(event as MouseEvent).metaKey,dimension=button.dataset.workbookEntity as "machine"|"customer"|"article",value=button.dataset.workbookValue!;
+            const focusIndex=[...table.querySelectorAll("[data-workbook-entity]")].indexOf(button);
+            const scroll=host!.querySelector(".table-scroll")!,top=scroll.scrollTop,left=scroll.scrollLeft;
+            button.focus({preventScroll:true});
+            options.openEntity?.(dimension,value,multiple);
+            if(multiple) {
+                const restore=()=>{if(document.body.dataset.view!=="workbook")return;const next=host?.querySelector(".table-scroll");if(next){next.scrollTop=top;next.scrollLeft=left;} [...(host?.querySelectorAll<HTMLButtonElement>("[data-workbook-entity]")||[])][focusIndex]?.focus({preventScroll:true});};
+                restore();requestAnimationFrame(restore);
+            }
+        }
+    });
     host.querySelector("#workbookSearch")!.addEventListener("input", (e) => {
         s.search = (e.target as HTMLInputElement).value;
         s.limit = 250;
@@ -313,7 +382,8 @@ function render() {
         render();
     });
 }
-export async function showTurningWorkbook(node: HTMLElement) {
+export async function showTurningWorkbook(node: HTMLElement, configuration: WorkbookOptions = {}) {
+    options=configuration;
     host = node;
     if (data) {
         render();
@@ -349,6 +419,7 @@ export async function showTurningWorkbook(node: HTMLElement) {
     }
 }
 export function resetTurningWorkbook() {
+    derived = null;
     data = null;
     pending = null;
     generation++;
@@ -378,6 +449,7 @@ export async function exportTurningWorkbook() {
     ws["!autofilter"] = { ref: ws["!ref"] || "A1" };
     ws["!cols"] = columns.map(() => ({ wch: 24 }));
     XLSX.utils.book_append_sheet(book, ws, source.name.slice(0, 31));
+    if(options.definitions?.length)XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([["Colonna","Formula personale AyPi"],...options.definitions.map(c=>[c.label,c.formula])]),"Formule AyPi");
     const result = await ipc.invoke(
         "turning-analysis-export",
         XLSX.write(book, { type: "buffer", bookType: "xlsx" }),

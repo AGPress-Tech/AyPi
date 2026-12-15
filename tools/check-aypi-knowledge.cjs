@@ -124,6 +124,6 @@ function finish(stats) {
     if (failures.length) {
         console.error(`Knowledge: ${failures.length} problema/i.\n` + failures.map(message => `- ${message}`).join('\n'));
         process.exitCode = 1;
-    } else console.log(`OK knowledge: ${stats.files} documenti correnti, ${stats.links} link locali, ${stats.sources} riferimenti sorgente, ${stats.snapshots} snapshot integri. Ingresso ordinario ${stats.entryBytes} byte; archivio escluso dalla lettura ordinaria.`);
+    } else console.log(`OK knowledge: ${stats.files} documenti correnti, ${stats.links} link locali, ${stats.sources} riferimenti sorgente, ${stats.snapshots} snapshot integri. Quattro documenti di orientamento: ${stats.entryBytes} byte complessivi, lettura condizionale secondo AGENTS; archivio escluso dalla lettura ordinaria.`);
 }
 try { main(); } catch (error) { console.error(`Controllo knowledge: ${error.message}`); process.exitCode = 1; }

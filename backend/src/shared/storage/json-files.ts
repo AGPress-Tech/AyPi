@@ -36,9 +36,9 @@ export function replaceFileAtomic(
     const tempPath =
         `${filePath}.${process.pid}.${Date.now()}.` +
         `${crypto.randomBytes(4).toString("hex")}.tmp`;
-    fs.writeFileSync(tempPath, value);
     let lastError: unknown = null;
     try {
+        fs.writeFileSync(tempPath, value);
         for (const delay of [0, 20, 60, 140, 300]) {
             waitSync(delay);
             try {
@@ -49,13 +49,11 @@ export function replaceFileAtomic(
                 if (!isRetryableFileError(error)) throw error;
             }
 
-            // Windows can temporarily deny replacing an existing destination
-            // even though writing to it is allowed. copyFile keeps the old
-            // file in place until the new bytes are available and avoids the
-            // remove-then-rename data-loss window.
+            // Preserve the copy fallback for Windows locks. Temporary cleanup
+            // belongs in finally: its failure must not invalidate a completed
+            // replacement or trigger another destination write.
             try {
                 fs.copyFileSync(tempPath, filePath);
-                fs.unlinkSync(tempPath);
                 return;
             } catch (error) {
                 lastError = error;
@@ -68,7 +66,6 @@ export function replaceFileAtomic(
         // transaction will retry persistence if this also fails.
         try {
             fs.writeFileSync(filePath, value);
-            fs.unlinkSync(tempPath);
             return;
         } catch (error) {
             lastError = error;

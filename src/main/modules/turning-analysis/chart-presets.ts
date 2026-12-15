@@ -1,3 +1,4 @@
+import { CalculatedColumn, validateCalculatedColumns } from "./calculated-columns";
 export const CHART_PAGES = [
     "dashboard",
     "comparisons",
@@ -76,6 +77,7 @@ export type ScatterPreferences = {
     scope: "current" | "compare";
 };
 export type CustomChart = ScatterPreferences & {
+    series?: "total" | "machine" | "customer" | "article";
     id: string;
     title: string;
     kind: "bar" | "line" | "doughnut" | "scatter3d" | "bubble";
@@ -90,6 +92,7 @@ export type ChartLayout = {
     layout: "compact" | "expanded";
 };
 export type ChartPreferences = {
+    calculatedColumns?: Record<string, CalculatedColumn[]>;
     version: 1;
     pages: Partial<Record<ChartPage, ChartLayout>>;
     presets: Partial<
@@ -185,7 +188,10 @@ function layout(value: any, page: ChartPage): ChartLayout {
             "z",
             "compressedX",
             "scope",
+            "series",
         ]);
+        if (c.series !== undefined && !["total", "machine", "customer", "article"].includes(c.series)) throw Error("Serie del grafico non valide.");
+        if(c.series && c.series!=="total" && (!["bar","line"].includes(c.kind)||!["month","year"].includes(c.dimension)))throw Error("Le serie distinte richiedono barre o linee raggruppate per mese o anno.");
         if (
             !["bar", "line", "doughnut", "scatter3d", "bubble"].includes(
                 c.kind,
@@ -230,6 +236,7 @@ function layout(value: any, page: ChartPage): ChartLayout {
             dimension: c.dimension,
             metric: c.metric,
             limit: c.limit,
+            ...(c.series ? { series: c.series } : {}),
         };
     });
     if (
@@ -249,11 +256,12 @@ function layout(value: any, page: ChartPage): ChartLayout {
 }
 export function validateChartPreferences(input: unknown): ChartPreferences {
     const value = input as any;
-    object(value, ["version", "pages", "presets"]);
+    object(value, ["version", "pages", "presets", "calculatedColumns"]);
     if (value.version !== 1) throw Error("Versione dei preset non supportata.");
     object(value.pages, [...CHART_PAGES]);
     object(value.presets, [...CHART_PAGES]);
     const result = emptyChartPreferences();
+    if (value.calculatedColumns !== undefined) result.calculatedColumns = validateCalculatedColumns(value.calculatedColumns);
     for (const page of CHART_PAGES) {
         if (value.pages[page] !== undefined)
             result.pages[page] = layout(value.pages[page], page);

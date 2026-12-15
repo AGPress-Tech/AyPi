@@ -9,6 +9,7 @@ type SqlJsDatabase = any;
 
 let sqliteModule: any = null;
 let database: SqlJsDatabase | null = null;
+let databasePromise: Promise<SqlJsDatabase> | null = null;
 
 function getDatabasePath() {
     return backendConfig.database.path;
@@ -25,28 +26,37 @@ function applyCorePragmas(db: SqlJsDatabase) {
 
 export async function initializeSqliteDatabase() {
     if (database) return database;
-
-    sqliteModule = await initSqlJs({
-        locateFile: (file: string) => require.resolve(`sql.js/dist/${file}`),
-    });
-
-    const dbPath = getDatabasePath();
-    ensureFolderFor(dbPath);
-    const existingFile = loadExistingDatabaseFile(dbPath);
-    database = existingFile
-        ? new sqliteModule.Database(existingFile)
-        : new sqliteModule.Database();
-    applyCorePragmas(database);
-
-    logger.info("SQLite initialized", {
-        event: "sqlite_initialized",
-        category: "storage",
-        module: "core",
-        dbPath,
-        existed: !!existingFile,
-    });
-
-    return database;
+    if (!databasePromise) {
+        databasePromise = (async () => {
+            sqliteModule = await initSqlJs({
+                locateFile: (file: string) => require.resolve(`sql.js/dist/${file}`),
+            });
+            const dbPath = getDatabasePath();
+            ensureFolderFor(dbPath);
+            const existingFile = loadExistingDatabaseFile(dbPath);
+            const next = existingFile
+                ? new sqliteModule.Database(existingFile)
+                : new sqliteModule.Database();
+            try {
+                applyCorePragmas(next);
+                logger.info("SQLite initialized", {
+                    event: "sqlite_initialized",
+                    category: "storage",
+                    module: "core",
+                    dbPath,
+                    existed: !!existingFile,
+                });
+                database = next;
+                return next;
+            } catch (error) {
+                next.close();
+                throw error;
+            }
+        })().finally(() => {
+            databasePromise = null;
+        });
+    }
+    return databasePromise;
 }
 
 export function getSqliteDatabase() {
@@ -57,7 +67,8 @@ export function getSqliteDatabase() {
 }
 export function openSqliteSnapshot(data: Uint8Array) {
     if (!sqliteModule) throw Error("SQLite non inizializzato.");
-    return new sqliteModule.Database(data);
+    // sql.js can mutate its input while the opened database is edited/closed.
+    return new sqliteModule.Database(new Uint8Array(data));
 }
 export function exportSqliteSnapshot() {
     const bytes = Buffer.from(getSqliteDatabase().export());
@@ -96,11 +107,10 @@ export function closeSqliteDatabase() {
 export function runSqliteTransaction<T>(run: (db: SqlJsDatabase) => T): T {
     const db = getSqliteDatabase();
     db.exec("BEGIN IMMEDIATE TRANSACTION;");
+    let result: T;
     try {
-        const result = run(db);
+        result = run(db);
         db.exec("COMMIT;");
-        persistSqliteDatabase();
-        return result;
     } catch (error) {
         try {
             db.exec("ROLLBACK;");
@@ -109,4 +119,8 @@ export function runSqliteTransaction<T>(run: (db: SqlJsDatabase) => T): T {
         }
         throw error;
     }
+    // A write failure propagates, keeping the committed memory state for retry.
+    // SQL rollback only applies to the transaction above, not to disk persistence.
+    persistSqliteDatabase();
+    return result;
 }

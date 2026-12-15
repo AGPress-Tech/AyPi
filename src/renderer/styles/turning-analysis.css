@@ -658,6 +658,27 @@ td.numeric, th.numeric {
     text-decoration: underline
 }
 
+.hierarchy-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-right: auto
+}
+.hierarchy-controls label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px
+}
+#turningTable .row-toggle, .hierarchy-spacer {
+    display: inline-block;
+    min-width: 22px;
+    text-align: center
+}
+#turningTable [data-hierarchy-depth="2"] td {
+    background: color-mix(in srgb, var(--ops-soft) 45%, var(--ops-panel, white))
+}
+
 .row-total td {
     font-weight: 650;
     background: var(--ops-soft)
@@ -836,6 +857,16 @@ td.numeric, th.numeric {
     padding: 0 2px;
     min-height: 14px
 }
+
+#turningCalculatedDialog .dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#turningCalculatedDialog [data-list] { padding:0 22px; }
+#turningCalculatedDialog [data-list] p { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#turningCalculatedDialog [data-list] code { flex:1; min-width:100px; overflow-wrap:anywhere; white-space:normal; }
+#turningCalculatedDialog [data-error] { margin:10px 22px; }
+.entity-detail-bar { flex-shrink:0; flex-wrap:wrap; }
+.entity-series-color { display:inline-block; width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.entity-series-picker .columns-popup { min-width:220px; max-width:min(360px,85vw); }
+#workbookTable .row-link[aria-pressed=true] { background:color-mix(in srgb,var(--ops-accent) 15%,transparent); border-radius:4px; }
 
 dialog {
     border: 1px solid var(--ops-line);

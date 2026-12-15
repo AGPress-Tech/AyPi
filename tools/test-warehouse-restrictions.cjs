@@ -1,0 +1,33 @@
+const assert = require('node:assert/strict');
+const rules = require('../dist-ts/scripts/warehouse-inventory/customer-restrictions');
+assert.deepEqual(rules.parseCustomerList(' 001 ; alfa,001\nBeta;ALFA;; '),['001','ALFA','BETA']);
+assert.deepEqual(rules.parseCustomerList(null),[]);
+assert.equal(rules.normalizeCustomer(' àlfa '),'ÀLFA');
+assert.equal(rules.normalizeCustomer(0),''); // Retain the legacy falsy input semantics.
+const empty = {whitelist:[],blacklist:[]};
+const allow = {whitelist:['001'],blacklist:[]};
+const deny = {whitelist:[],blacklist:['001']};
+assert.equal(rules.hasRestriction(null),false);
+assert.equal(rules.hasRestriction(empty),false);
+assert.equal(rules.ruleAllowsCustomer(null,'001'),true);
+assert.equal(rules.ruleAllowsCustomer(empty,''),true);
+assert.equal(rules.ruleAllowsCustomer(allow,' 001 '),true);
+assert.equal(rules.ruleAllowsCustomer(allow,'002'),false);
+assert.equal(rules.ruleAllowsCustomer(allow,''),false);
+assert.equal(rules.ruleAllowsCustomer(deny,'001'),false);
+assert.equal(rules.ruleAllowsCustomer(deny,'002'),true);
+assert.equal(rules.ruleAllowsCustomer({whitelist:['001'],blacklist:['001']},'001'),false);
+assert.equal(rules.validateRestriction(empty),'');
+assert.equal(rules.validateRestriction({whitelist:['001','002'],blacklist:['002']}),
+    'Cliente presente sia in whitelist sia in blacklist: 002');
+assert.equal(rules.restrictionLabel(empty),'—');
+assert.equal(rules.restrictionLabel(allow),'Solo: 001');
+assert.equal(rules.restrictionLabel(deny),'Esclusi: 001');
+assert.equal(rules.restrictionLabel({whitelist:['001'],blacklist:['002']}),'Solo: 001 · Esclusi: 002');
+const map = new Map([['A',deny],['B',deny]]);
+rules.storeRestriction(map,'A',allow);
+assert.equal(map.get('A'),allow,'Retain rule identity, with no unsolicited cloning');
+rules.storeRestriction(map,'A',empty);
+assert.equal(map.has('A'),false);
+assert.equal(map.get('B'),deny);
+console.log('OK: customer restriction normalization, precedence, legacy blanks, conflicts, labels and targeted storage.');

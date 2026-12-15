@@ -7,6 +7,7 @@ const TABLE = "warehouse_local_state";
 const STORE_KEY = "main";
 let database: any = null;
 let databasePromise: Promise<any> | null = null;
+let localSaveQueue: Promise<void> = Promise.resolve();
 let registered = false;
 let movementDetailsWindow: BrowserWindow | null = null;
 let movementDetailsOwner: BrowserWindow | null = null;
@@ -176,9 +177,12 @@ export function registerWarehouseInventoryIpc(ipcMain: IpcMain, app: App) {
     if (registered) return;
     registered = true;
     ipcMain.handle("warehouse-inventory-local-load", () => loadSnapshot(app));
-    ipcMain.handle("warehouse-inventory-local-save", (_event, payload) =>
-        saveSnapshot(app, payload),
-    );
+    ipcMain.handle("warehouse-inventory-local-save", (_event, payload) => {
+        // Include the asynchronous revision read in the critical section.
+        const pending = localSaveQueue.then(() => saveSnapshot(app, payload));
+        localSaveQueue = pending.then(() => undefined, () => undefined);
+        return pending;
+    });
     ipcMain.handle("warehouse-inventory-focus-window", (event) => {
         const window = BrowserWindow.fromWebContents(event.sender);
         if (!window || window.isDestroyed()) return false;

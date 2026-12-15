@@ -1,4 +1,19 @@
 // @ts-nocheck
+import {
+    cloneUnloadZoneUnits as cloneSnapshotUnloadZoneUnits,
+    cloneWarehouseRows,
+    cloneMovementRequests,
+    cloneWarehouseMovement,
+} from "./warehouse-inventory/snapshots";
+import {
+    normalizeCustomer,
+    parseCustomerList,
+    hasRestriction,
+    restrictionLabel,
+    ruleAllowsCustomer,
+    validateRestriction,
+    storeRestriction,
+} from "./warehouse-inventory/customer-restrictions";
 import { rememberSuccessfulLogin } from "../modules/remembered-login";
 require("./shared/dev-guards");
 const {
@@ -867,76 +882,13 @@ function setupWarehouse3dViewer() {
 }
 
 function cloneUnloadZoneUnits(units = unloadZone) {
-    return (units || []).map((item) => ({
-        ...item,
-        tags: [...(item.tags || [])],
-        originalLocations: [...(item.originalLocations || [])],
-    }));
+    return cloneSnapshotUnloadZoneUnits(units);
 }
 
 function serializeWarehouseMovements() {
     // Il backend esegue UPSERT: inviamo soltanto la finestra recente e non
     // l'intero storico eventualmente caricato tramite paginazione.
     return movementHistory.slice(0, 100).map(cloneWarehouseMovement);
-}
-
-function cloneWarehouseRows(rows) {
-    return (rows || []).map((item) => ({
-        ...item,
-        tags: [...(item.tags || [])],
-    }));
-}
-
-function cloneMovementRequests(requests) {
-    return (requests || []).map((request) => ({
-        ...request,
-        sourceIds: [...(request.sourceIds || [])],
-    }));
-}
-
-function cloneWarehouseMovement(movement) {
-    return {
-        ...movement,
-        actor: movement.actor ? { ...movement.actor } : null,
-        stagingUnitsBefore: cloneUnloadZoneUnits(
-            movement.stagingUnitsBefore || [],
-        ),
-        requests: cloneMovementRequests(movement.requests),
-        lines: (movement.lines || []).map((line) => ({
-            ...line,
-            locations: [...(line.locations || [])],
-        })),
-        operationalSteps: (movement.operationalSteps || []).map((step) => ({
-            ...step,
-            from: [...(step.from || [])],
-            to: [...(step.to || [])],
-            units: (step.units || []).map((unit) => ({ ...unit })),
-        })),
-        beforeState: cloneWarehouseRows(movement.beforeState),
-        afterState: cloneWarehouseRows(movement.afterState),
-        changes: movement.changes
-            ? {
-                  loaded: (movement.changes.loaded || []).map((entry) => ({
-                      ...entry,
-                      from: [...(entry.from || [])],
-                      to: [...(entry.to || [])],
-                  })),
-                  unloaded: (movement.changes.unloaded || []).map((entry) => ({
-                      ...entry,
-                      from: [...(entry.from || [])],
-                      to: [...(entry.to || [])],
-                  })),
-                  shifted: (movement.changes.shifted || []).map((entry) => ({
-                      ...entry,
-                      from: [...(entry.from || [])],
-                      to: [...(entry.to || [])],
-                  })),
-                  adjusted: (movement.changes.adjusted || []).map((entry) => ({
-                      ...entry,
-                  })),
-              }
-            : null,
-    };
 }
 
 function legacyMovementUnit(movement, article, locations, sequence) {
@@ -1196,50 +1148,11 @@ function persistWarehouseData(
     return warehousePersistenceQueue;
 }
 
-function normalizeCustomer(value) {
-    return String(value || "")
-        .trim()
-        .toUpperCase();
-}
-
 function normalizeWarehouseNote(value) {
     return String(value || "")
         .trim()
         .replace(/\s+/g, " ")
         .toLocaleUpperCase("it");
-}
-
-function parseCustomerList(value) {
-    return Array.from(
-        new Set(
-            String(value || "")
-                .split(/[,;\n]+/)
-                .map(normalizeCustomer)
-                .filter(Boolean),
-        ),
-    );
-}
-
-function hasRestriction(rule) {
-    return Boolean(rule && (rule.whitelist.length || rule.blacklist.length));
-}
-
-function restrictionLabel(rule) {
-    if (!hasRestriction(rule)) return "—";
-    const parts = [];
-    if (rule.whitelist.length) parts.push(`Solo: ${rule.whitelist.join(", ")}`);
-    if (rule.blacklist.length)
-        parts.push(`Esclusi: ${rule.blacklist.join(", ")}`);
-    return parts.join(" · ");
-}
-
-function ruleAllowsCustomer(rule, customer) {
-    if (!hasRestriction(rule)) return true;
-    const normalized = normalizeCustomer(customer);
-    if (rule.whitelist.length && !rule.whitelist.includes(normalized))
-        return false;
-    if (rule.blacklist.includes(normalized)) return false;
-    return true;
 }
 
 function evaluateCustomerForSlot(location, customer) {
@@ -1251,15 +1164,6 @@ function evaluateCustomerForSlot(location, customer) {
     if (!ruleAllowsCustomer(slotRule, customer))
         return { allowed: false, source: "slot" };
     return { allowed: true, source: null };
-}
-
-function validateRestriction(rule) {
-    const overlap = rule.whitelist.filter((customer) =>
-        rule.blacklist.includes(customer),
-    );
-    return overlap.length
-        ? `Cliente presente sia in whitelist sia in blacklist: ${overlap.join(", ")}`
-        : "";
 }
 
 function slotCode(row, columnIndex, side, level) {
@@ -11139,11 +11043,6 @@ function writeRestrictionInputs(rule, whitelistId, blacklistId) {
     if (blacklistEntry) document.getElementById(blacklistEntry).value = "";
     renderRestrictionCustomerEditor(whitelistId);
     renderRestrictionCustomerEditor(blacklistId);
-}
-
-function storeRestriction(collection, key, rule) {
-    if (hasRestriction(rule)) collection.set(key, rule);
-    else collection.delete(key);
 }
 
 function restrictionConflictCount() {

@@ -1,3 +1,6 @@
+import { CalculatedColumn, prepareCalculations } from "../../main/modules/turning-analysis/calculated-columns";
+import { buildEntitySeries } from "../../main/modules/turning-analysis/entity-series";
+import { openCalculatedEditor } from "../modules/turning-calculated-editor";
 import { formatAnalysisNumber } from "../../main/modules/analysis-number";
 import { specialFilterEditor } from "../modules/analysis-special-filter-editor";
 import { TURNING_SPECIAL_COLUMNS } from "../../main/modules/turning-analysis/model";
@@ -129,6 +132,7 @@ type Kind =
     | "integer"
     | "percent"
     | "rate"
+    | "calculated"
     | "date"
     | "year";
 type Column = {
@@ -146,6 +150,8 @@ type Row = {
     entity?: string;
     depth?: number;
     parent?: string;
+    path?: Partial<Record<Dimension, string>>;
+    expandable?: boolean;
     sortValues?: Record<string, SortValue>;
     tooltips?: Record<string, string>;
 };
@@ -155,6 +161,7 @@ type TableSpec = {
     rows: Row[];
     total?: Row;
     note: string;
+    hierarchy?: Dimension;
 };
 const charts = new Map<string, Chart>(),
     sortStates = new Map<string, SortCriterion[]>(),
@@ -342,6 +349,7 @@ function format(value: SortValue, kind: Kind) {
     if (kind === "money") return euro(Number(value));
     if (kind === "price") return euro(Number(value), 6);
     if (kind === "rate") return euro(Number(value)) + "/h";
+    if (kind === "calculated") return formatAnalysisNumber(Number(value),3);
     if (kind === "percent") return pct(Number(value));
     return num(Number(value), kind === "integer" ? 0 : 2);
 }
@@ -414,7 +422,23 @@ function chooseMonthsArea(months: number[], multiple = false) {
     );
     commit(clone(filters));
 }
+const detailStack: {view:View; filters:TurningFilters; context:typeof chartDimensionContext; scroll:{top:number;left:number};focusId:string;focusIndex:number}[]=[];
+function openEntityDetail(dimension:Dimension,key:string,path?:Partial<Record<Dimension,string>>) {
+    if(!key) return;
+    const target=dimensionKey(dimension) as View;
+    if(detailStack.length&&view===target&&filters[dimensionKey(dimension)].length===1&&filters[dimensionKey(dimension)][0]===key)return;
+    const scroll=$("content").querySelector(".table-scroll");
+    detailStack.push({view,filters:clone(filters),context:clone(chartDimensionContext),scroll:{top:scroll?.scrollTop||0,left:scroll?.scrollLeft||0},focusId:(document.activeElement as HTMLElement)?.id||"",focusIndex:[...(scroll?.querySelectorAll(".row-link")||[])].indexOf(document.activeElement!)});
+    if(path) for(const [d, value] of Object.entries(path)) {
+        const field=dimensionKey(d as Dimension); filters=clone(filters);filters[field]=[value];chartDimensionContext[field]=[];if(filters.modes)delete filters.modes[field];
+    }
+    const field=dimensionKey(dimension);chartDimensionContext[field]=[];filters=clone(filters);filters[field]=[key];if(filters.modes)delete filters.modes[field];view=target;
+    if(dimension==="article") ui.records=true;
+    render();
+    const heading=$("content").querySelector<HTMLElement>(".entity-detail-bar strong");if(heading){heading.tabIndex=-1;heading.focus();}
+}
 function choose(dimension: Dimension, key: string, multiple = false) {
+    if(!multiple) {openEntityDetail(dimension,key);return;}
     const next = clone(filters),
         field = dimensionKey(dimension);
     chartDimensionContext[field] ??= [...filters[field]];
@@ -886,10 +910,20 @@ function chart(
             plugins: {
                 legend: {
                     display:
-                        datasets.some((d) => d.year) || type === "doughnut",
+                        datasets.some((d) => d.year || d.entitySeries) || type === "doughnut",
+                    maxHeight: datasets.some(d=>d.entitySeries) ? 68 : undefined,
                     position: type === "doughnut" ? "right" : "top",
                     align: type === "doughnut" ? "center" : "end",
                     labels: {
+                        ...(datasets.some(d=>d.entitySeries)?{
+                            generateLabels:(instance:any)=>{
+                                const seen=new Set<string|null>();
+                                return Chart.defaults.plugins.legend.labels.generateLabels(instance).filter((item:any)=>{
+                                    const name=datasets[item.datasetIndex].entityName;
+                                    if(seen.has(name))return false;seen.add(name);return true;
+                                }).map((item:any)=>({...item,text:datasets[item.datasetIndex].entityName??"Totale contesto",hidden:datasets.every((d,i)=>d.entityName!==datasets[item.datasetIndex].entityName||!instance.isDatasetVisible(i))}));
+                            }
+                        }:{}),
                         boxWidth: 10,
                         boxHeight: 10,
                         padding: 13,
@@ -919,7 +953,16 @@ function chart(
                               }
                             : {}),
                     },
-                    onClick: (event: any, item: any) => {
+                    onClick: (event: any, item: any, legend: any) => {
+                        if(datasets[item.datasetIndex]?.entitySeries) {
+                            const instance=legend.chart,name=datasets[item.datasetIndex].entityName;
+                            const indices=datasets.flatMap((d,i)=>d.entityName===name?[i]:[]),visible=indices.some(i=>instance.isDatasetVisible(i));
+                            for(const index of indices) {
+                                instance.setDatasetVisibility(index,!visible);
+                                const input=$(id)?.closest(".panel")?.querySelector<HTMLInputElement>('[data-series-index="'+index+'"]');if(input)input.checked=!visible;
+                            }
+                            instance.update();return;
+                        }
                         if (type === "doughnut" && onSelect) {
                             onSelect(
                                 item.index,
@@ -1572,12 +1615,13 @@ function comparisonSpec(): TableSpec {
         note: `${metricDefinitions[ui.metric].label} · stessi mesi per tutti gli esercizi · valori assenti indicati con —`,
     };
 }
-function groupedComparisonSpec(dimension: Dimension): TableSpec {
+function groupedComparisonSpec(dimension: Dimension, subset?: TurningRecord[]): TableSpec {
     const years = filters.years,
-        source = filterTurningRecords(data!, filters),
+        source = subset ?? filterTurningRecords(data!, filters),
         groups = turningGroups(source, dimension),
+        groupRecords = new Map(groups.map(g => [g.key, g.records])),
         keys = new Set(groups.map((g) => g.key));
-    if (dimension === "machine" && !ui.activeOnly)
+    if (!subset && dimension === "machine" && !ui.activeOnly)
         for (const y of years)
             for (const code of monitoredForYear(data!, y))
                 if (!filters.machines.length || filters.machines.includes(code))
@@ -1757,7 +1801,7 @@ function groupedComparisonSpec(dimension: Dimension): TableSpec {
                 id: key,
                 values: values(
                     key,
-                    groups.find((g) => g.key === key)?.records || [],
+                    groupRecords.get(key) || [],
                 ),
                 dimension,
                 entity: key,
@@ -1766,16 +1810,17 @@ function groupedComparisonSpec(dimension: Dimension): TableSpec {
         note: "Tutti gli indicatori confrontabili per anno, in ordine cronologico. Altri indicatori disponibili in Colonne. Pezzi per fase; resa = ricavi / ore.",
     };
 }
-function groupedSpec(dimension: Dimension): TableSpec {
-    if (ui.periodMode === "compare") return groupedComparisonSpec(dimension);
+function groupedSpec(dimension: Dimension, subset?: TurningRecord[]): TableSpec {
+    if (ui.periodMode === "compare") return groupedComparisonSpec(dimension, subset);
     const year = filters.years.includes(ui.singleYear)
             ? ui.singleYear
             : Math.max(...filters.years),
         years = [year],
-        source = filterTurningRecords(data!, filters, years),
+        source = subset ?? filterTurningRecords(data!, filters, years),
         groups = turningGroups(source, dimension),
+        groupRecords = new Map(groups.map(g => [g.key, g.records])),
         keys = new Set(groups.map((g) => g.key));
-    if (dimension === "machine" && !ui.activeOnly)
+    if (!subset && dimension === "machine" && !ui.activeOnly)
         for (const y of years)
             for (const code of monitoredForYear(data!, y))
                 if (!filters.machines.length || filters.machines.includes(code))
@@ -1910,7 +1955,7 @@ function groupedSpec(dimension: Dimension): TableSpec {
             id: key,
             values: groupValues(
                 key,
-                groups.find((g) => g.key === key)?.records || [],
+                groupRecords.get(key) || [],
             ),
             dimension,
             entity: key,
@@ -2076,8 +2121,61 @@ function performanceSpec(source = scopeRows(primaryYear())): TableSpec {
         note: "Associazioni descrittive nel periodo KPI, non effetti causali. Lo scarto dal riferimento non è una perdita economica accertata.",
     };
 }
+const hierarchyLabels: Record<Dimension, string> = {machine: "Macchina", article: "Articolo", customer: "Cliente"};
+const hierarchyDimensions = Object.keys(hierarchyLabels) as Dimension[];
+const hierarchyOrders = new Map<Dimension, Dimension[]>();
+const expandedGroups = new Set<string>();
+function hierarchyOrder(root: Dimension): Dimension[] {
+    if (!hierarchyOrders.has(root)) {
+        let order = hierarchyDimensions.filter(d => d !== root);
+        try {
+            const stored = JSON.parse(localStorage.getItem("turning-hierarchy:" + root) || "null");
+            if (Array.isArray(stored) && stored.length <= 2 && stored.every(d => hierarchyDimensions.includes(d) && d !== root) && new Set(stored).size === stored.length) order = stored;
+        } catch { /* Invalid local preference: use the default order. */ }
+        hierarchyOrders.set(root, order);
+    }
+    return hierarchyOrders.get(root)!;
+}
+function hierarchyControls(root: Dimension) {
+    const order = hierarchyOrder(root);
+    const options = (selected: string, excluded: string) => '<option value="">Nessuna</option>' + hierarchyDimensions.filter(d => d !== root && d !== excluded).map(d => `<option value="${d}" ${selected === d ? "selected" : ""}>${hierarchyLabels[d]}</option>`).join("");
+    return `<div class="hierarchy-controls"><label>Sottoesplodi per <select id="hierarchyFirst" data-hierarchy-root="${root}">${options(order[0] || "", "")}</select></label><label>Poi per <select id="hierarchySecond" data-hierarchy-root="${root}" ${!order.length ? "disabled" : ""}>${options(order[1] || "", order[0] || "")}</select></label><button type="button" id="collapseHierarchy">Comprimi tutto</button></div>`;
+}
+function hierarchySpec(root: Dimension, exportAll = false): TableSpec {
+    const base = groupedSpec(root), order = [root, ...hierarchyOrder(root)];
+    const source = filterTurningRecords(data!, filters, ui.periodMode === "compare" ? filters.years : [primaryYear()]);
+    const rows: Row[] = [];
+    function append(spec: TableSpec, records: TurningRecord[], depth: number, path: Partial<Record<Dimension, string>>, parent?: string) {
+        const dimension = order[depth];
+        const groups = new Map(turningGroups(records, dimension).map(g => [g.key, g.records]));
+        for (const item of spec.rows) {
+            const entity = item.entity!, branch = groups.get(entity) || [];
+            const nextPath = {...path, [dimension]: entity};
+            const id = JSON.stringify([root, order, Object.entries(nextPath)]);
+            const expandable = depth + 1 < order.length && branch.length > 0;
+            const values: Row["values"] = {...item.values, ...nextPath, hierarchyPath: Object.entries(nextPath).map(([d, key]) => hierarchyLabels[d] + ": " + key).join(" → ")};
+            // Capacity belongs to the machine, not to an article/customer share.
+            if (depth) for (const key of Object.keys(values)) if (key.startsWith("sat")) values[key] = null;
+            rows.push({...item, id, parent, depth, path: nextPath, expandable, values});
+            if (expandable && (exportAll || expandedGroups.has(id))) append(groupedSpec(order[depth + 1], branch), branch, depth + 1, nextPath, id);
+        }
+    }
+    append(base, source, 0, {});
+    return {...base, hierarchy: root, rows, columns: [
+        {...base.columns[0], label: hierarchyLabels[root] + " / dettaglio"},
+        {key: "hierarchyPath", label: "Percorso", kind: "text", optional: true},
+        ...base.columns.slice(1),
+    ]};
+}
+function redrawHierarchy(root: Dimension, focusId?: string) {
+    const scroll = $("turningTableScroll"), top = scroll.scrollTop, left = scroll.scrollLeft;
+    renderTable(hierarchySpec(root), false);
+    const button = [...scroll.querySelectorAll<HTMLButtonElement>("[data-group-expand]")].find(b => b.dataset.groupExpand === focusId);
+    button?.focus({preventScroll: true});
+    scroll.scrollTop = top; scroll.scrollLeft = left;
+}
 function sortedRows(spec: TableSpec, all = false) {
-    const rows = all
+    const rows = all || spec.hierarchy
             ? spec.rows
             : spec.rows.filter(
                   (r) => !r.parent || expandedComparisons.has(r.parent),
@@ -2085,7 +2183,7 @@ function sortedRows(spec: TableSpec, all = false) {
         criteria = sortStates.get(spec.key) || [],
         value = (row: Row, key: string) =>
             row.sortValues?.[key] ?? row.values[key];
-    return spec.key === "comparisons"
+    return spec.key === "comparisons" || spec.hierarchy
         ? sortHierarchy(rows, criteria, {
               value,
               depth: (r) => r.depth || 0,
@@ -2111,10 +2209,26 @@ function selectedColumns(spec: TableSpec) {
     }
     return spec.columns.filter((c) => state.has(c.key));
 }
-function tableShell() {
-    return `<div class="table-toolbar"><span id="tableSummary" class="table-note"></span><details class="columns-picker" id="tableColumns"><summary>Colonne</summary><div id="columnOptions" class="columns-popup"></div></details></div><div class="table-scroll" id="turningTableScroll" tabindex="0"><table id="turningTable"></table></div><div class="table-footer"><span id="tableCount"></span></div>`;
+function tableShell(root?: Dimension) {
+    return `<div class="table-toolbar">${root ? hierarchyControls(root) : ""}<span id="tableSummary" class="table-note" ${root ? "hidden" : ""}></span><button type="button" data-calculated-open id="tableCalculated">Colonne calcolate</button><details class="columns-picker" id="tableColumns"><summary>Colonne</summary><div id="columnOptions" class="columns-popup"></div></details></div><div class="table-scroll" id="turningTableScroll" tabindex="0"><table id="turningTable"></table></div><div class="table-footer"><span id="tableCount"></span></div>`;
+}
+function calculatedSpec(spec: TableSpec): TableSpec {
+    const definitions=chartPreferences.calculatedColumns?.[spec.key]||[], calculate=prepareCalculations(definitions);
+    const columns=spec.columns.filter(c=>!c.key.startsWith("calc-"));
+    const row=(item:Row):Row=>({...item,values:calculate(item.values) as Row["values"],tooltips:{...item.tooltips,...Object.fromEntries(definitions.map(c=>[c.id,"="+c.formula]))}});
+    return {...spec,columns:[...columns,...definitions.map(c=>({key:c.id,label:c.label,kind:"calculated" as Kind}))],rows:spec.rows.map(row),total:spec.total?row(spec.total):undefined};
+}
+async function saveCalculated(scope:string, definitions:CalculatedColumn[]) {
+    // Saving a column must not commit an unrelated chart preview.
+    const stored=await ipc.invoke("turning-analysis-charts-load");
+    if(!stored.ok)throw Error(stored.error);
+    const snapshot=validateChartPreferences({...stored.preferences,calculatedColumns:{...stored.preferences.calculatedColumns,[scope]:definitions}});
+    const saved=await ipc.invoke("turning-analysis-charts-save",snapshot);
+    if(!saved.ok)throw Error(saved.error);
+    chartPreferences={...chartPreferences,calculatedColumns:saved.preferences.calculatedColumns};
 }
 function renderTable(spec: TableSpec, reset = true) {
+    spec=calculatedSpec(spec);
     activeTable = spec;
     if (reset) visibleRows = 250;
     const columns = selectedColumns(spec),
@@ -2122,7 +2236,7 @@ function renderTable(spec: TableSpec, reset = true) {
         shown = all.slice(0, visibleRows),
         node = $<HTMLTableElement>("turningTable");
     const tableRow = (row: Row, total = false, index = -1) =>
-        `<tr ${total ? "" : `data-analysis-article="${esc(String(row.values.article || (row.dimension === "article" ? row.entity : "") || ""))}" data-analysis-customer-name="${esc(String(row.values.customer || (row.dimension === "customer" ? row.entity : "") || ""))}"`} class="${total ? "row-total" : row.depth ? `child-row${row.parent && expandedComparisons.has(row.parent) ? ` analysis-expanded-part${shown[index + 1]?.parent === row.parent ? "" : " analysis-expanded-end"}` : ""}` : spec.key === "comparisons" && ui.monthly && ui.grouping !== "month" && expandedComparisons.has(row.id) ? "analysis-expanded-source" : ""}">${columns
+        `<tr ${row.path ? `data-hierarchy-depth="${row.depth}"` : ""} ${total ? "" : `data-analysis-article="${esc(String(row.values.article || (row.dimension === "article" ? row.entity : "") || ""))}" data-analysis-customer-name="${esc(String(row.values.customer || (row.dimension === "customer" ? row.entity : "") || ""))}"`} class="${row.path && expandedGroups.has(row.id) ? "analysis-expanded-source " : ""}${total ? "row-total" : row.depth ? `child-row${row.parent && expandedComparisons.has(row.parent) ? ` analysis-expanded-part${shown[index + 1]?.parent === row.parent ? "" : " analysis-expanded-end"}` : ""}` : spec.key === "comparisons" && ui.monthly && ui.grouping !== "month" && expandedComparisons.has(row.id) ? "analysis-expanded-source" : ""}">${columns
             .map((col, i) => {
                 const value = row.values[col.key],
                     display = format(value, col.kind),
@@ -2143,7 +2257,7 @@ function renderTable(spec: TableSpec, reset = true) {
                     ui.grouping !== "month" &&
                     !row.depth
                 )
-                    cell = `<button class="row-toggle" data-expand="${esc(row.id)}" aria-expanded="${expandedComparisons.has(row.id)}">${expandedComparisons.has(row.id) ? "▾" : "▸"} ${cell}</button>`;
+                    cell = `<button class="row-toggle" data-expand="${esc(row.id)}" aria-label="Espandi o comprimi ${esc(display)}" aria-expanded="${expandedComparisons.has(row.id)}">${expandedComparisons.has(row.id) ? "▾" : "▸"}</button> ${row.dimension && row.entity ? `<button class="row-link" data-pick-dimension="${row.dimension}" data-pick-value="${esc(row.entity)}">${cell}</button>` : cell}`;
                 else if (
                     !total &&
                     col.key === "reference" &&
@@ -2152,6 +2266,12 @@ function renderTable(spec: TableSpec, reset = true) {
                     cell = `<button class="simulation-reference" data-simulation-reference="${row.values.sourceRow ?? row.id}" aria-pressed="${simulationOnlyReference && simulationReference === Number(row.values.sourceRow ?? row.id)}" title="Usa solo questa riga come riferimento">${simulationOnlyReference && simulationReference === Number(row.values.sourceRow ?? row.id) ? "●" : "◎"}</button>`;
                 else if (i === 0 && !total && row.dimension && row.entity)
                     cell = `<button class="row-link" data-pick-dimension="${row.dimension}" data-pick-value="${esc(row.entity)}">${cell}</button>`;
+                else if(!total && ["machine","customer","article"].includes(col.key) && typeof value==="string" && value)
+                    cell = `<button class="row-link" data-pick-dimension="${col.key}" data-pick-value="${esc(value)}">${cell}</button>`;
+                if (i === 0 && !total && row.path) {
+                    const toggle = row.expandable ? `<button type="button" class="row-toggle" data-group-expand="${esc(row.id)}" aria-expanded="${expandedGroups.has(row.id)}" aria-label="${expandedGroups.has(row.id) ? "Comprimi" : "Espandi"} ${esc(display)} per ${hierarchyLabels[hierarchyOrder(spec.hierarchy!)[row.depth || 0]]}">${expandedGroups.has(row.id) ? "▾" : "▸"}</button>` : '<span class="hierarchy-spacer"></span>';
+                    cell = toggle + cell;
+                }
                 const contextField =
                     !total &&
                     (col.key === "article" ||
@@ -2166,7 +2286,7 @@ function renderTable(spec: TableSpec, reset = true) {
                     contextField === "article"
                         ? String(row.values.article || row.entity || "")
                         : String(row.values.customer || row.entity || "");
-                return `<td ${contextField ? `data-analysis-${contextField === "article" ? "article" : "customer-name"}="${esc(contextValue)}"` : ""} class="${col.kind === "text" || col.kind === "date" ? "" : "numeric"} ${cls}" title="${esc(row.tooltips?.[col.key] || display)}">${cell}</td>`;
+                return `<td ${i === 0 && row.path ? `style="padding-left:${10 + (row.depth || 0) * 22}px"` : ""} ${contextField ? `data-analysis-${contextField === "article" ? "article" : "customer-name"}="${esc(contextValue)}"` : ""} class="${col.kind === "text" || col.kind === "date" ? "" : "numeric"} ${cls}" title="${esc(row.tooltips?.[col.key] || display)}">${cell}</td>`;
             })
             .join("")}</tr>`;
     node.innerHTML = `<thead><tr>${columns.map((col) => `<th class="${col.kind === "text" || col.kind === "date" ? "" : "numeric"}">${esc(col.label)}</th>`).join("")}</tr></thead><tbody>${shown.map((row, index) => tableRow(row, false, index)).join("")}${!shown.length ? `<tr><td colspan="${columns.length}" class="empty-table">Nessuna registrazione con queste selezioni.</td></tr>` : ""}</tbody>${spec.total ? `<tfoot>${tableRow(spec.total, true)}</tfoot>` : ""}`;
@@ -2174,6 +2294,16 @@ function renderTable(spec: TableSpec, reset = true) {
         sortStates.set(spec.key, next);
         renderTable(spec);
     };
+    $("tableCalculated").onclick=()=>openCalculatedEditor({
+        columns:spec.columns.filter(c=>!c.key.startsWith("calc-")&&!["text","date"].includes(c.kind)),
+        definitions:chartPreferences.calculatedColumns?.[spec.key]||[],
+        save:async definitions=>{
+            const scroll=$("turningTableScroll"), top=scroll.scrollTop,left=scroll.scrollLeft;
+            await saveCalculated(spec.key,definitions);
+            sortStates.set(spec.key,(sortStates.get(spec.key)||[]).filter(rule=>!rule.key.startsWith("calc-")||definitions.some(c=>c.id===rule.key)));
+            renderTable(spec,false);scroll.scrollTop=top;scroll.scrollLeft=left;
+        }
+    });
     bindSortingHeaders(node, columns, sortStates.get(spec.key) || [], change);
     updateSortingBar(
         node,
@@ -2198,7 +2328,8 @@ function renderTable(spec: TableSpec, reset = true) {
                     .join(""),
             ),
         progress: (count, total) => {
-            visibleRows = count;
+            // Collapsing a branch must not shrink the next render to two rows.
+            visibleRows = spec.hierarchy ? Math.max(visibleRows, count) : count;
             $("tableCount").textContent =
                 `${num(count, 0)} di ${num(total, 0)} righe`;
         },
@@ -2256,8 +2387,9 @@ function groupedView(dimension: Dimension) {
             ? analysisYears().join(" · ")
             : String(primaryYear());
     $("content").innerHTML =
-        `<div class="grouped-layout"><div class="analysis-mode-bar"><label>Modalità <select id="periodMode"><option value="compare" ${ui.periodMode === "compare" ? "selected" : ""}>Confronta anni selezionati</option><option value="single" ${ui.periodMode === "single" ? "selected" : ""}>Anno / periodo singolo</option></select></label>${ui.periodMode === "single" ? `<label>Anno <select id="singleYear">${filters.years.map((year) => `<option value="${year}" ${year === primaryYear() ? "selected" : ""}>${year}</option>`).join("")}</select></label>` : ""}<span>Stessi mesi · ${esc(period)}</span></div><div class="split-view"><div class="chart-grid">${panel("Ricavo " + (ui.cumulative ? "cumulativo" : "mensile") + " · " + title, ui.cumulative ? "Cumulato dall’inizio del periodo selezionato" : "Confronto dei periodi selezionati", canvas("entityMonthly"))}${panel((dimension === "machine" ? "Ore per articolo" : "Articoli per ricavo") + " · " + period, "Clic su una barra per filtrare la selezione", canvas("entityRanking"))}</div>${panel(title + " · confronti e dettaglio", entityDescription(dimension), tableShell(), `<div class="view-tools">${dimension === "machine" ? `<label><input type="checkbox" id="activeOnly" ${ui.activeOnly ? "checked" : ""}> Solo voci con dati</label>` : ""}${dimension === "article" ? `<button id="recordMode">${ui.records ? "Riepilogo articoli" : "Registrazioni"}</button>` : ""}</div>`)}</div></div>`;
-    monthlyChart("entityMonthly", "revenue");
+        `<div class="grouped-layout"><div class="analysis-mode-bar"><label>Modalità <select id="periodMode"><option value="compare" ${ui.periodMode === "compare" ? "selected" : ""}>Confronta anni selezionati</option><option value="single" ${ui.periodMode === "single" ? "selected" : ""}>Anno / periodo singolo</option></select></label>${ui.periodMode === "single" ? `<label>Anno <select id="singleYear">${filters.years.map((year) => `<option value="${year}" ${year === primaryYear() ? "selected" : ""}>${year}</option>`).join("")}</select></label>` : ""}<span>Stessi mesi · ${esc(period)}</span></div><div class="split-view"><div class="chart-grid">${panel("Ricavo " + (ui.cumulative ? "cumulativo" : "mensile") + " · " + title, ui.cumulative ? "Cumulato dall’inizio del periodo selezionato" : "Confronto dei periodi selezionati", canvas("entityMonthly"))}${panel((dimension === "machine" ? "Ore per articolo" : "Articoli per ricavo") + " · " + period, "Clic su una barra per filtrare la selezione", canvas("entityRanking"))}</div>${panel(title + " · confronti e dettaglio", entityDescription(dimension), tableShell(dimension === "article" && ui.records ? undefined : dimension), `<div class="view-tools">${dimension === "machine" ? `<label><input type="checkbox" id="activeOnly" ${ui.activeOnly ? "checked" : ""}> Solo voci con dati</label>` : ""}${dimension === "article" ? `<button id="recordMode">${ui.records ? "Riepilogo articoli" : "Registrazioni"}</button>` : ""}</div>`)}</div></div>`;
+    if(dimension==="machine") entityTimeline("entityMonthly",{...defaultScatter(),id:"entityMonthly",title:"Macchine mese per mese",kind:"line",dimension:"month",series:"machine",metric:"revenue",limit:30,scope:ui.periodMode==="compare"?"compare":"current"},ui.cumulative);
+    else monthlyChart("entityMonthly", "revenue");
     rankingChart(
         "entityRanking",
         "article",
@@ -2267,7 +2399,7 @@ function groupedView(dimension: Dimension) {
     renderTable(
         dimension === "article" && ui.records
             ? recordsSpec()
-            : groupedSpec(dimension),
+            : hierarchySpec(dimension),
     );
 }
 function comparisons() {
@@ -2520,6 +2652,40 @@ function customSelect(config: CustomChart, key: string, multiple: boolean) {
         commit(next);
     } else choose(config.dimension, key, multiple);
 }
+function entityTimeline(id:string,config:CustomChart,cumulative=false) {
+    if(chartHidden(id)) {$(id)?.closest<HTMLElement>(".panel")?.setAttribute("hidden","");return;}
+    const dimension=config.series as Dimension, years=config.scope==="compare"?analysisYears():[primaryYear()];
+    const periods=config.dimension==="year"?years:Array.from({length:filters.to-filters.from+1},(_,i)=>filters.from+i);
+    const built=buildEntitySeries(years.flatMap(y=>chartRows(y)),years.flatMap(y=>scopeRows(y)),dimension,config.metric,years,periods,config.dimension==="year",cumulative);
+    chart(id,config.kind as "bar"|"line",periods.map(p=>config.dimension==="year"?String(p):MONTHS[p-1].slice(0,3)),built.series.map(series=>{
+        const total=series.entity===null,tint=total?"#94a3b8":color(built.entities.indexOf(series.entity!),built.entities.length);
+        return {seriesKey:series.key,entitySeries:true,entityName:series.entity,label:series.label,data:series.values,borderColor:tint,backgroundColor:total?"#cbd5e1":tint,borderDash:total?[5,4]:([[],[5,3],[2,2]][years.indexOf(series.year!)%3]||[]),borderWidth:total?1.5:2.2,pointRadius:total?1:3,tension:0.12,order:total?10:0,maxBarThickness:24};
+    }),{valueMetric:config.metric},(index,multiple)=>customSelect(config,String(periods[index]),multiple));
+    $(id)?.setAttribute("aria-label",`${AGGREGATE_METRICS[config.metric]} · totale contesto in grigio · ${built.series.filter(s=>s.entity!==null).map(s=>s.label).join("; ")}`);
+    const header=$(id)?.closest(".panel")?.querySelector(".panel-head");
+    if(header) {
+        const picker=document.createElement("details");picker.className="columns-picker entity-series-picker";
+        const instance=charts.get(id)!;
+        picker.innerHTML=`<summary>Serie (${built.series.length})</summary><div class="columns-popup">${built.series.map((series,index)=>`<label><input type="checkbox" data-series-index="${index}" ${instance.isDatasetVisible(index)?"checked":""}><span class="entity-series-color" style="background:${series.entity===null?"#94a3b8":color(built.entities.indexOf(series.entity!),built.entities.length)}"></span>${esc(series.label)}</label>`).join("")}</div>`;
+        const popup=picker.querySelector<HTMLElement>(".columns-popup")!;
+        popup.setAttribute("popover","auto");popup.setAttribute("role","group");popup.setAttribute("aria-label","Serie del grafico");
+        Object.assign(popup.style,{position:"fixed",inset:"auto",margin:"0"});
+        picker.addEventListener("toggle",event=>{
+            if(event.target!==picker)return;
+            if(!picker.open){if(popup.matches(":popover-open"))popup.hidePopover();return;}
+            if(!picker.isConnected)return;
+            popup.style.maxHeight=Math.min(280,innerHeight-16)+"px";
+            popup.showPopover();
+            const rect=picker.querySelector("summary")!.getBoundingClientRect(),size=popup.getBoundingClientRect();
+            popup.style.left=Math.max(8,Math.min(innerWidth-size.width-8,rect.right-size.width))+"px";
+            popup.style.top=(innerHeight-rect.bottom-8>=size.height?rect.bottom+4:Math.max(8,rect.top-size.height-4))+"px";
+        });
+        popup.addEventListener("toggle",()=>{if(!popup.matches(":popover-open")&&picker.open)picker.open=false;});
+        picker.addEventListener("change",event=>{const input=event.target as HTMLInputElement;instance.setDatasetVisibility(+input.dataset.seriesIndex!,input.checked);instance.update();});
+        picker.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();picker.open=false;picker.querySelector<HTMLElement>("summary")?.focus();}});
+        header.append(picker);
+    }
+}
 function renderCustomCharts() {
     if (view === "simulator" && filters.articles.length !== 1) {
         $("content").classList.remove("has-custom-charts");
@@ -2549,6 +2715,7 @@ function renderCustomCharts() {
             });
             continue;
         }
+        if(config.series && config.series!=="total" && ["month","year"].includes(config.dimension) && ["bar","line"].includes(config.kind)) {entityTimeline(config.id,config);continue;}
         const years =
                 config.scope === "compare" ? analysisYears() : [primaryYear()],
             base = years.flatMap((y) => chartRows(y)),
@@ -3206,8 +3373,15 @@ function render() {
     else if (view === "articles") groupedView("article");
     else if (view === "performance") performanceView();
     else if (view === "simulator") simulatorView();
-    else if (view === "workbook") void showTurningWorkbook($("content"));
+    else if (view === "workbook") void showTurningWorkbook($("content"),{
+        definitions:chartPreferences.calculatedColumns?.workbook||[],save:definitions=>saveCalculated("workbook",definitions),selection:filters,openEntity:(dimension,value,multiple)=>multiple?choose(dimension,value,true):openEntityDetail(dimension,value)
+    });
     if (view !== "workbook") renderCustomCharts();
+    if(detailStack.length) {
+        const bar=document.createElement("div");bar.className="analysis-mode-bar entity-detail-bar";
+        bar.innerHTML='<button data-detail-back>Torna alla vista precedente</button><strong>'+esc((view==="machines"?"Macchina":view==="customers"?"Cliente":view==="articles"?"Articolo":"Selezione")+' · '+[...filters.machines,...filters.customers,...filters.articles].join(' · '))+'</strong>';
+        $("content").prepend(bar);
+    }
     $("content")
         .querySelectorAll<HTMLElement>(".chart-grid,.dashboard-grid")
         .forEach((grid) => {
@@ -3361,6 +3535,7 @@ function updateChartPage(change: (layout: ChartLayout) => void) {
     if ($<HTMLDialogElement>("chartsDialog").open) refreshChartsMenu();
 }
 function refreshChartsMenu() {
+    if(view==="workbook") return;
     const page = pageCharts(),
         all = [
             ...BUILTIN_CHARTS[view].map((c) => ({ ...c, custom: false })),
@@ -3411,6 +3586,11 @@ function builderFields() {
     );
     if (kind === "line" && !["month", "year"].includes(dimension.value))
         dimension.value = "month";
+    const series=$<HTMLSelectElement>("customChartSeries");
+    series.disabled=spatial||!["month","year"].includes(dimension.value)||!["bar","line"].includes(kind);
+    $<HTMLInputElement>("customChartLimit").disabled=["month","year"].includes(dimension.value);
+    const limit=$<HTMLInputElement>("customChartLimit");
+    if(limit.disabled&&(!Number.isInteger(+limit.value)||+limit.value<3||+limit.value>30))limit.value="10";
     const metric = $<HTMLSelectElement>("customChartMetric");
     Array.from(metric.options).forEach(
         (option) =>
@@ -3450,11 +3630,12 @@ function fillChartBuilder(config?: CustomChart) {
         ["customChartMetric", "metric"],
         ["customChartLimit", "limit"],
         ["customChartScope", "scope"],
+        ["customChartSeries", "series"],
         ["customChartX", "x"],
         ["customChartY", "y"],
         ["customChartZ", "z"],
     ])
-        $<HTMLInputElement>(id).value = String(value[key]);
+        $<HTMLInputElement>(id).value = String(value[key] ?? (key==="series"?"total":""));
     $<HTMLInputElement>("customChartCompressed").checked = value.compressedX;
     $("chartBuilderHeading").textContent = editingChartId
         ? "Modifica grafico"
@@ -3631,6 +3812,7 @@ function appendAnalysisSheet(
     spec: TableSpec,
     allColumns = false,
 ) {
+    spec=calculatedSpec(spec);
     const columns = (
             allColumns
                 ? spec.columns
@@ -3641,7 +3823,7 @@ function appendAnalysisSheet(
         rows = sortedRows(spec, true),
         values = [
             columns.map((c) => c.label),
-            ...rows.map((row) => columns.map((c) => row.values[c.key] ?? null)),
+            ...rows.map((row) => columns.map((c) => c.key === "entity" && row.path ? row.values.hierarchyPath : row.values[c.key] ?? null)),
             ...(spec.total
                 ? [columns.map((c) => spec.total!.values[c.key] ?? null)]
                 : []),
@@ -3802,9 +3984,9 @@ async function exportData() {
         const add = (name: string, spec: TableSpec) =>
             appendAnalysisSheet(book, name, spec);
         add("Confronto esercizi", comparisonSpec());
-        add("Macchine", groupedSpec("machine"));
-        add("Clienti", groupedSpec("customer"));
-        add("Articoli", groupedSpec("article"));
+        add("Macchine", hierarchySpec("machine", true));
+        add("Clienti", hierarchySpec("customer", true));
+        add("Articoli", hierarchySpec("article", true));
         add("Registrazioni", recordsSpec());
         add("Rendimenti", performanceSpec());
         const capacityRows: any[][] = [
@@ -4211,12 +4393,38 @@ $("content").addEventListener("click", (event) => {
                 ? ""
                 : target.dataset.expandChart;
         applyChartFocus();
-    } else if (target.dataset.pickDimension)
-        choose(
-            target.dataset.pickDimension as Dimension,
-            target.dataset.pickValue!,
-            event.ctrlKey || event.metaKey,
-        );
+    } else if (target.hasAttribute("data-detail-back")) {
+        const previous=detailStack.pop();
+        if(previous) {
+            view=previous.view;filters=previous.filters;chartDimensionContext=previous.context;render();
+            const origin=$("content").firstElementChild;
+            const restore=()=>{
+                if(view!==previous.view||$("content").firstElementChild!==origin)return;
+                const scroll=$("content").querySelector(".table-scroll");
+                const focus=previous.focusId?document.getElementById(previous.focusId):scroll?.querySelectorAll<HTMLElement>(".row-link")[previous.focusIndex];
+                focus?.focus({preventScroll:true});
+                if(scroll){scroll.scrollTop=previous.scroll.top;scroll.scrollLeft=previous.scroll.left;}
+            };
+            restore();requestAnimationFrame(restore);
+        }
+    } else if (target.dataset.pickDimension) {
+        if(event.ctrlKey||event.metaKey)choose(target.dataset.pickDimension as Dimension,target.dataset.pickValue!,true);
+        else {
+            target.focus({preventScroll:true});
+            const row = target.closest<HTMLTableRowElement>("tr[data-hierarchy-depth]");
+            const path = row && activeTable?.hierarchy ? sortedRows(activeTable)[row.sectionRowIndex]?.path : undefined;
+            openEntityDetail(target.dataset.pickDimension as Dimension,target.dataset.pickValue!,path);
+        }
+    }
+    else if (target.dataset.groupExpand && activeTable?.hierarchy) {
+        const id = target.dataset.groupExpand;
+        expandedGroups.has(id) ? expandedGroups.delete(id) : expandedGroups.add(id);
+        redrawHierarchy(activeTable.hierarchy, id);
+    } else if (target.id === "collapseHierarchy" && activeTable?.hierarchy) {
+        const root = activeTable.hierarchy;
+        for (const id of expandedGroups) if (JSON.parse(id)[0] === root) expandedGroups.delete(id);
+        redrawHierarchy(root);
+    }
     else if (target.dataset.expand) {
         const key = target.dataset.expand;
         expandedComparisons.has(key)
@@ -4238,6 +4446,17 @@ $("content").addEventListener("click", (event) => {
 });
 $("content").addEventListener("change", (event) => {
     const input = event.target as HTMLInputElement;
+    if (input.dataset.hierarchyRoot) {
+        const root = input.dataset.hierarchyRoot as Dimension, old = hierarchyOrder(root);
+        const first = $("hierarchyFirst") as HTMLSelectElement, second = $("hierarchySecond") as HTMLSelectElement;
+        const next = input.id === "hierarchyFirst" ? (first.value ? [first.value as Dimension, ...old.slice(1).filter(d => d !== first.value)] : []) : [first.value, second.value].filter(Boolean) as Dimension[];
+        hierarchyOrders.set(root, next);
+        try { localStorage.setItem("turning-hierarchy:" + root, JSON.stringify(next)); } catch { /* Session preference remains usable without local storage. */ }
+        input.closest(".hierarchy-controls")!.outerHTML = hierarchyControls(root);
+        redrawHierarchy(root);
+        $(input.id)?.focus({preventScroll: true});
+        return;
+    }
     if (input.closest("#simulationForm")) {
         readSimulationDraft();
         return;
@@ -4435,6 +4654,8 @@ $("customChartMetric").innerHTML = Object.entries(AGGREGATE_METRICS)
     .map(([key, label]) => `<option value="${key}">${esc(label)}</option>`)
     .join("");
 $("customChartKind").addEventListener("change", builderFields);
+$("customChartDimension").addEventListener("change", builderFields);
+$("customChartSeries").addEventListener("change", builderFields);
 $("cancelChartEdit").addEventListener("click", () => fillChartBuilder());
 $("chartBuilder").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -4445,6 +4666,7 @@ $("chartBuilder").addEventListener("submit", (event) => {
             id: editingChartId || newChartId(),
             title: $<HTMLInputElement>("customChartTitle").value.trim(),
             kind,
+            series: ($<HTMLSelectElement>("customChartSeries").disabled?"total":$<HTMLSelectElement>("customChartSeries").value) as CustomChart["series"],
             dimension: $<HTMLSelectElement>("customChartDimension")
                 .value as CustomChart["dimension"],
             metric: $<HTMLSelectElement>("customChartMetric")

@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { numeric } from "./model";
 export type WorkbookCell = {
     value: string | number | boolean | null;
     display: string;
@@ -10,7 +11,7 @@ export type WorkbookTable = {
     columns: { key: string; label: string; defaultHidden?: boolean }[];
     rows: { number: number; cells: WorkbookCell[] }[];
 };
-export type WorkbookTables = { sheets: WorkbookTable[]; modifiedAt: string };
+export type WorkbookTables = { sheets: WorkbookTable[]; modifiedAt: string; machineRates?: Record<string, number> };
 
 // Read cached source values, including rows excluded by the analytical model.
 // Never recalculate or save the source workbook.
@@ -101,5 +102,11 @@ export function buildWorkbookTables(
         }));
         return { name, columns, rows };
     });
-    return { sheets, modifiedAt };
+    const machineRates: Record<string, number> = Object.create(null);
+    const valuation = book.SheetNames.find(name=>name.trim().toUpperCase()==="VALORIZZAZIONE");
+    if(valuation) for(const row of XLSX.utils.sheet_to_json<any[]>(book.Sheets[valuation],{header:1,raw:true}).slice(1)) {
+        const rate=numeric(row[4]), code=String(row[0]??"").trim();
+        if(code && rate!==null && rate>0) machineRates[code]=rate;
+    }
+    return { sheets, modifiedAt, machineRates };
 }

@@ -628,15 +628,10 @@ export function loadWarehouseSnapshot(): WarehouseSnapshot {
         }),
     );
 
-    const movements = loadWarehouseMovements({
+    const { movements, total: movementsTotal } = readWarehouseMovements(database, {
         limit: 100,
         offset: 0,
-    }).movements;
-    const movementsTotal =
-        Number(
-            database.exec(`SELECT COUNT(*) FROM ${MOVEMENTS_TABLE}`)?.[0]
-                ?.values?.[0]?.[0],
-        ) || 0;
+    });
     const unloadRows = database.exec(`
         SELECT payload_json
         FROM ${UNLOAD_ZONE_TABLE}
@@ -650,13 +645,19 @@ export function loadWarehouseSnapshot(): WarehouseSnapshot {
     return { inventory, movements, movementsTotal, unloadZone, ...meta };
 }
 
-export function loadWarehouseMovements(options: {
+type WarehouseMovementPageOptions = {
     limit: number;
     offset: number;
     from?: string;
-}) {
+};
+
+export function loadWarehouseMovements(options: WarehouseMovementPageOptions) {
     initializeWarehouseInventorySqliteStore();
-    const database = getSqliteDatabase();
+    return readWarehouseMovements(getSqliteDatabase(), options);
+}
+
+// The snapshot already initialized the schema and owns the same synchronous DB.
+function readWarehouseMovements(database: any, options: WarehouseMovementPageOptions) {
     const limit = Math.min(500, Math.max(1, Math.trunc(options.limit || 100)));
     const offset = Math.max(0, Math.trunc(options.offset || 0));
     const from = String(options.from || "").trim();

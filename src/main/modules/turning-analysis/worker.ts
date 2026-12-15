@@ -7,8 +7,9 @@ try {
     const source = workerData?.source || TURNING_SOURCE,
         before = fs.statSync(source);
     const tableMode = workerData?.mode === "table";
+    const sheetNames = tableMode ? XLSX.readFile(source, { bookSheets: true }).SheetNames : [];
     const complete = tableMode
-        ? XLSX.readFile(source, { bookSheets: true }).SheetNames.find(
+        ? sheetNames.find(
               (name) => name.trim().toLocaleLowerCase("it") === "completo",
           )
         : undefined;
@@ -18,7 +19,7 @@ try {
         dense: true,
         cellFormula: true,
         cellNF: true,
-        ...(tableMode ? { sheets: [complete!] } : {}),
+        ...(tableMode ? { sheets: sheetNames.filter(name=>["completo","valorizzazione"].includes(name.trim().toLocaleLowerCase("it"))) } : {}),
     });
     const data =
             workerData?.mode === "table"
