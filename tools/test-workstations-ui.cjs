@@ -37,7 +37,7 @@ app.whenReady().then(async () => {
         ipcMain.handle('turning-analysis-open', () => { launches++; return { ok: true } });
         ipcMain.handle('analysis-navigate', () => { launches++; return { ok: true } });
         const run = code => win.webContents.executeJavaScript(code, true);
-        const until = async code => { const start = Date.now(); while (Date.now() - start < 10000) { if (await run(code)) return; await new Promise(r => setTimeout(r, 30)) } throw Error('Timeout ' + code) };
+        const until = async code => { const start = Date.now(); while (Date.now() - start < 10000) { if (await run(code)) return; await new Promise(r => setTimeout(r, 30)) } throw Error('Timeout ' + code + ' ' + JSON.stringify(await run("({status:document.querySelector('[data-status]')?.textContent,active:document.querySelector('[data-active]')?.value,open:document.querySelector('#workstationDialog')?.open})"))) };
         const invoke = (channel, payload) => run(`require('electron').ipcRenderer.invoke(${JSON.stringify(channel)},${JSON.stringify(payload)})`);
         if (peer) {
             await win.loadURL('about:blank');
@@ -45,6 +45,8 @@ app.whenReady().then(async () => {
             assert(snapshot.config.profiles.some(profile => profile.id === 'officina'), 'Profiles created on another PC must be available');
             if (process.env.AYPI_TEST_PEER_SELECT === '1') {
                 assert.equal(snapshot.config.activeId, '', 'New PCs must start without an assignment');
+                assert.equal((await invoke('workstations-select', { id: 'default' })).ok, false);
+                await invoke('admin-auth', { password: 'AGPress' });
                 assert.equal((await invoke('workstations-select', { id: 'default' })).ok, true);
             } else assert.equal(snapshot.config.activeId, 'default', 'Another PC saving profiles or selecting a station must not change this PC assignment');
             win.destroy(); clearTimeout(watchdog); console.log('PEER OK'); app.exit(0); return;
@@ -63,16 +65,20 @@ app.whenReady().then(async () => {
             await win.loadFile(path.resolve('dist-ts/pages/bluearchive-preview.html'), { query: { theme } });
             await until("document.querySelector('#workstationDialog') && !document.querySelector('[data-page=moduli]').disabled");
             await run("window.confirm=()=>true;window.alert=()=>{};document.querySelector('#startupSequence').click();document.querySelector('#menuWorkstation').click()");
-            await until("document.querySelector('#workstationDialog').open && document.querySelector('[data-status]').textContent!=='Aggiornamento profili…'");
+            assert.equal(await run("document.querySelector('#workstationDialog').open"), false);
+            assert.equal(await run("document.querySelector('#menuWorkstation').hidden"), true);
+            assert.equal(await run("getComputedStyle(document.querySelector('#menuWorkstation')).display"), 'none');
             assert.equal((await get()).config.activeId, '');
-            assert.equal(await run("document.querySelector('[data-active]').closest('label').hidden"), false);
-            assert.equal(await run("document.querySelector('[data-save]').hidden"), true);
-            assert.equal((await invoke('workstations-save', latest.config)).ok, false, 'Operators must not edit profiles');
-            await run("document.querySelector('#workstationDialog [data-close]').click()");
+            assert.equal((await invoke('workstations-save', latest.config)).ok, false);
+            assert.equal((await invoke('workstations-select', { id: 'default' })).ok, false);
+            assert.equal((await invoke('admin-auth', { password: 'wrong' })).ok, false);
+            assert.equal(await run("document.querySelector('#menuWorkstation').hidden"), true);
+            assert.equal(await run("getComputedStyle(document.querySelector('#menuWorkstation')).display"), 'none');
             await invoke('admin-auth', { password: 'AGPress' });
+            await until("!document.querySelector('#menuWorkstation').hidden");
             await run("document.querySelector('#menuWorkstation').click()");
-            await until("document.querySelector('[data-status]').textContent!=='Aggiornamento profili…'");
-            assert.equal(await run("document.querySelector('[data-active]').closest('label').hidden"), true, 'Management must not contain PC assignment controls');
+            await until("document.querySelector('#workstationDialog').open && document.querySelector('[data-status]').textContent!=='Aggiornamento profili…'");
+            assert.equal(await run("document.querySelector('[data-active]').closest('label').hidden"), false, 'Admins can assign this PC');
             await run("document.querySelector('[data-new]').click();document.querySelector('[data-name]').value='Officina';document.querySelector('[data-name]').dispatchEvent(new Event('input'));document.querySelector('[data-name]').dispatchEvent(new Event('change'));document.querySelector('[data-rule=\"moduli.openFornitori\"]').value='blocked';document.querySelector('[data-rule=\"moduli.openFornitori\"]').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('[data-rule=\"moduli.openDDT\"]').value='hidden';document.querySelector('[data-rule=\"moduli.openDDT\"]').dispatchEvent(new Event('change',{bubbles:true}))");
             for (const [width, height] of [[1360, 820], [1040, 640]]) {
                 win.setSize(width, height);
@@ -88,21 +94,30 @@ app.whenReady().then(async () => {
             const profiles = latest.config.profiles.map(profile => profile.name === 'Officina' ? { ...profile, id: 'officina' } : profile);
             assert.equal((await save(profiles, { activeId: 'officina' })).ok, true);
             assert.equal(latest.config.activeId, '', 'An admin payload cannot assign a PC through profile publication');
-            assert.equal(await run("[...document.querySelectorAll('.module-card')].find(b=>b.dataset.label==='Valutazione Fornitori').disabled"), false, 'All modules remain ON until the operator chooses a station');
+            assert.equal(await run("[...document.querySelectorAll('.module-card')].find(b=>b.dataset.label==='Valutazione Fornitori').disabled"), false, 'All modules remain ON until an admin chooses a station');
             assert.equal(await run("[...document.querySelectorAll('.module-card')].find(b=>b.dataset.label==='DDT Fornitori').hidden"), false);
             if (theme === 'agpress') await otherPC(true);
-            await run("document.querySelector('#workstationDialog [data-close]').click()");
             await invoke('admin-disable');
+            assert.equal(await run("document.querySelector('#workstationDialog').open"), false);
+            assert.equal(await run("document.querySelector('#menuWorkstation').hidden"), true);
+            assert.equal(await run("getComputedStyle(document.querySelector('#menuWorkstation')).display"), 'none');
             await run("document.querySelector('#menuWorkstation').click()");
-            await until("document.querySelector('[data-active] option[value=officina]') && document.querySelector('[data-status]').textContent!=='Aggiornamento profili…'");
+            assert.equal(await run("document.querySelector('#workstationDialog').open"), false);
+            assert.equal((await invoke('workstations-select', { id: 'officina' })).ok, false);
+            await invoke('admin-auth', { password: 'AGPress' });
+            await until("!document.querySelector('#menuWorkstation').hidden");
+            await run("document.querySelector('#menuWorkstation').click()");
+            await until("document.querySelector('#workstationDialog').open && document.querySelector('[data-active] option[value=officina]') && document.querySelector('[data-status]').textContent!=='Aggiornamento profili…'");
+            assert.equal((await get()).config.activeId, '', 'Assignment is unchanged before selection');
+            await until("document.querySelector('[data-status]').textContent!=='Aggiornamento profili?'");
             await run("document.querySelector('[data-active]').value='officina';document.querySelector('[data-active]').dispatchEvent(new Event('change'))");
-            assert.equal((await get()).config.activeId, '', 'Previewing a station must not apply it');
-            assert.equal(await run("document.querySelector('[data-rule=\"moduli.openFornitori\"]').disabled"), true);
+            assert.equal(await run("document.querySelector('[data-active]').value"), 'officina');
+            assert.equal(await run("document.querySelector('[data-rule=\"moduli.openFornitori\"]').disabled"), false);
             for (const [width, height] of [[1360, 820], [1040, 640]]) {
                 win.setSize(width, height); await new Promise(resolve => setTimeout(resolve, 100));
                 const fits = await run("(()=>{const d=document.querySelector('#workstationDialog'),r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&d.scrollWidth<=d.clientWidth})()");
                 assert(fits);
-                fs.writeFileSync(path.join(dir, `${theme}-operator-${width}.png`), (await win.webContents.capturePage()).toPNG());
+                fs.writeFileSync(path.join(dir, `${theme}-assignment-${width}.png`), (await win.webContents.capturePage()).toPNG());
             }
             await run("document.querySelector('[data-select]').click()");
             await until("!document.querySelector('[data-select]').disabled && require('electron').ipcRenderer.invoke('workstations-get').then(result=>result.config.activeId==='officina')");
@@ -116,11 +131,14 @@ app.whenReady().then(async () => {
             await until("document.querySelector('#workstationDialog') && [...document.querySelectorAll('.module-card')].some(b=>b.dataset.label==='Valutazione Fornitori'&&b.disabled)");
             await run("window.confirm=()=>true;window.alert=()=>{};document.querySelector('#startupSequence').click()");
             assert.equal((await get()).config.activeId, 'officina', 'Local selection must survive reload');
+            await invoke('admin-disable');
+            assert.equal((await invoke('workstations-select', { id: '' })).ok, false, 'Logout revokes selection access');
+            await invoke('admin-auth', { password: 'AGPress' });
             const child = new BrowserWindow({ show: false }); child.isVisible = () => true;
             assert.equal((await invoke('workstations-select', { id: '' })).ok, false, 'Open modules must protect view changes');
             child.destroy();
             assert.equal((await invoke('workstations-select', { id: 'missing' })).ok, false);
-            assert.equal((await invoke('workstations-select', { id: 'officina', profiles: [] })).ok, false, 'Operators cannot inject profile rules');
+            assert.equal((await invoke('workstations-select', { id: 'officina', profiles: [] })).ok, false, 'Selection cannot inject profile rules');
             await invoke('admin-auth', { password: 'AGPress' });
             const hidden = structuredClone(latest.config.profiles);
             hidden.find(profile => profile.id === 'officina').rules['section:analisi'] = 'hidden';
@@ -146,7 +164,7 @@ app.whenReady().then(async () => {
             await invoke('admin-disable');
         }
         assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'profile', 'workstations.json'), 'utf8')).activeId, '');
-        console.log('Postazioni Electron: catalogo backend, scelta operatore locale persistente, due PC indipendenti, ruoli, conflitti, import/export e due temi a 1360×820 / 1040×640 OK.');
+        console.log('Postazioni Electron: catalogo backend, scelta admin locale persistente, due PC indipendenti, ruoli, conflitti, import/export e due temi a 1360×820 / 1040×640 OK.');
         console.log('Screenshot: ' + dir);
         if (server) await new Promise(resolve => server.close(resolve));
         clearTimeout(watchdog); win.destroy(); app.exit(0);

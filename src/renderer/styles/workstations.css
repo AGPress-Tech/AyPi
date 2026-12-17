@@ -215,3 +215,6 @@
         padding-inline: 8px;
     }
 }
+#menuWorkstation[hidden] {
+    display: none;
+}

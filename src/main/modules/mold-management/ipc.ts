@@ -3,7 +3,9 @@ import fs from 'fs';
 import path from 'path';
 import * as XLSX from 'xlsx';
 import { requestAypiBackend } from '../file-manager/backend-client';
-import { canAccessStationEntry,currentStationProfileId } from '../workstations';
+import { canAccessStationEntry,currentStationProfileId,isDevStation } from '../workstations';
+import { getAddressEntry } from '../file-manager/address-book';
+import { openNetworkFile } from '../file-manager/network-files';
 import { registerAnalysisTarget } from '../analysis-navigation';
 import { installUnsavedWindowClose } from '../file-manager/unsaved-window-close';
 import { registerLoginPreferencesIpc } from '../login-preferences';
@@ -20,6 +22,11 @@ export function registerMoldManagementIpc(main:BrowserWindow,icon:()=>string){
  const safe=async(fn:()=>Promise<any>)=>{try{return {ok:true,...await fn()};}catch(error){return {ok:false,error:(error as Error).message.includes('(404)')?'Aggiornare il backend AyPi per abilitare Gestione Stampi.':(error as Error).message};}};
  async function open(){
   if(!canAccessStationEntry('moduli.openModuloStampi'))throw Error('Gestione Stampi non accessibile su questa postazione.');
+  if(!isDevStation()){
+   const entry=getAddressEntry('moduli.openModuloStampi');
+   if(!entry?.path)throw Error('Il percorso Excel di Gestione Stampi non e disponibile.');
+   openNetworkFile(main,entry.path);return main;
+  }
   if(window&&!window.isDestroyed()){if(window.isMinimized())window.restore();window.maximize();window.show();window.focus();return window;}
   actor='';const theme=/[?&]theme=bluearchive(?:&|$)/.test(main.webContents.getURL())?'bluearchive':'standard';
   const win=new BrowserWindow({width:1520,height:960,minWidth:1000,minHeight:680,show:false,title:'AyPi · Gestione Stampi',icon:icon(),webPreferences:{nodeIntegration:true,contextIsolation:false}});window=win;win.setMenu(null);win.maximize();
@@ -33,7 +40,7 @@ export function registerMoldManagementIpc(main:BrowserWindow,icon:()=>string){
  ipcMain.handle('mold-management-open',async e=>e.sender===main.webContents?safe(async()=>{await open();return {};}):{ok:false});
  ipcMain.on('mold-close',e=>{if(owns(e))window?.close();});
  ipcMain.handle('mold-request',async(e,p)=>!owns(e)?{ok:false,error:'Finestra non autorizzata.'}:safe(async()=>{
-  if(!canAccessStationEntry('moduli.openModuloStampi'))throw Error('Modulo non accessibile su questa postazione.');
+  if(!canAccessStationEntry('moduli.openModuloStampi')||!isDevStation())throw Error('Modulo AyPi Gestione Stampi disponibile solo nella postazione Dev.');
   if(p.action==='employees'){const result=await requestAypiBackend('/api/measurement-instruments/employees');groups=result.groups||{};return {groups};}
   if(p.action==='login'){if(!Object.values(groups).flat().includes(p.name))throw Error('Selezionare un dipendente dall’elenco.');actor=p.name;return {actor,...await request()};}
   if(!actor)throw Error('Selezionare un dipendente.');

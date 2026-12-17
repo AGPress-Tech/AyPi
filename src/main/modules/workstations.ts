@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import {
     defaultStationConfig,
+    resolveStationProfileId,
     stationAccess,
     stationCatalog,
     StationConfig,
@@ -21,6 +22,7 @@ function readConfig() {
         const raw = JSON.parse(fs.readFileSync(configPath(), "utf8"));
         config = validateStationConfig(raw);
         revision = Number.isSafeInteger(raw.revision) ? raw.revision : 0;
+        if (!config.activeId && resolveStationProfileId(config)) writeConfig(config);
     } catch (error) {
         config = defaultStationConfig();
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
@@ -36,8 +38,14 @@ function readConfig() {
 export function canAccessStationEntry(id: string) {
     return stationAccess(readConfig(), id) === "accessible";
 }
+export function isDevStation() {
+    const current = readConfig();
+    return current.profiles.some(
+        (profile) => profile.id === current.activeId && profile.name.trim().toLowerCase() === "dev",
+    );
+}
 export function currentStationProfileId() {
-    return readConfig().activeId || "default";
+    return resolveStationProfileId(readConfig()) || "default";
 }
 function snapshot() {
     return {
@@ -48,6 +56,7 @@ function snapshot() {
     };
 }
 function writeConfig(next: StationConfig, nextRevision = revision) {
+    next = { ...next, activeId: resolveStationProfileId(next) };
     const file = configPath(),
         temporary = `${file}.tmp`;
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -185,7 +194,7 @@ export function registerWorkstations(
                 writeConfig(next, shared.revision);
                 loadError =
                     current.activeId && !activeId
-                        ? "La postazione scelta è stata rimossa. Scegli nuovamente la tua postazione; nel frattempo tutti i moduli sono ON."
+                        ? "La postazione scelta è stata rimossa. Viene usata Reparto, se disponibile nel catalogo."
                         : "";
                 broadcast();
             } catch (error) {
@@ -206,10 +215,7 @@ export function registerWorkstations(
     ipcMain.handle("workstations-get", () => refresh());
     ipcMain.handle("workstations-select", (event, payload) => {
         try {
-            if (event.sender !== main.webContents)
-                throw Error(
-                    "Selezione consentita solo dal menu Postazione di questo PC.",
-                );
+            requireAdmin(event);
             if (
                 !payload ||
                 typeof payload.id !== "string" ||

@@ -179,10 +179,15 @@ export function validateStationConfig(value: any): StationConfig {
         throw Error("Seleziona una postazione valida per questo PC.");
     return { version: 1, activeId: value.activeId, profiles };
 }
+export function resolveStationProfileId(config: StationConfig): string {
+    return config.activeId || config.profiles.find(
+        (profile) => profile.name.trim().toLowerCase() === "reparto",
+    )?.id || "";
+}
 export function stationAccess(config: StationConfig, id: string): AccessState {
     if (stationCatalog.find((entry) => entry.id === id)?.retired)
         return "hidden";
-    const profile = config.profiles.find((p) => p.id === config.activeId);
+    const profile = config.profiles.find((p) => p.id === resolveStationProfileId(config));
     if (!profile) return "accessible";
     let state: AccessState = profile.rules[id] || "accessible";
     let parent = stationCatalog.find((entry) => entry.id === id)?.parent;

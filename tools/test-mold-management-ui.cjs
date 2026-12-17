@@ -1,5 +1,6 @@
 const {app,BrowserWindow,Menu}=require('electron'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http');
 const root=path.resolve(__dirname,'..'),folder=fs.mkdtempSync(path.join(os.tmpdir(),'aypi-molds-ui-'));app.setPath('userData',path.join(folder,'profile'));app.commandLine.appendSwitch('disable-gpu');Object.assign(process.env,{AYPI_BACKEND_PROFILE:'dev',AYPI_DB_PATH:path.join(folder,'molds.db'),AYPI_FP_GENERAL_DIR:path.join(folder,'AGPRESS','General'),AYPI_LOG_DIR:folder});
+fs.mkdirSync(app.getPath('userData'),{recursive:true});fs.writeFileSync(path.join(app.getPath('userData'),'workstations.json'),JSON.stringify({version:1,activeId:'dev-fixture',profiles:[{id:'dev-fixture',name:'Dev',rules:{}}]}));
 app.on('browser-window-created',(_e,w)=>require('../dist-ts/modules/dialog-focus-recovery').installWindowDialogFocusRecovery(w));
 app.on('browser-window-created',(_e,w)=>require('../dist-ts/modules/table-column-resize').installWindowTableColumnResize(w));
 const db=require('../backend-dist/shared/db/sqlite'),service=require('../backend-dist/modules/mold-management/service');

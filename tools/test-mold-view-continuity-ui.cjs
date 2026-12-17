@@ -2,6 +2,7 @@ const {app,BrowserWindow}=require('electron'),assert=require('node:assert/strict
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'aypi-mold-continuity-'));
 Object.assign(process.env,{AYPI_BACKEND_PROFILE:'dev',AYPI_DB_PATH:path.join(dir,'molds.db'),AYPI_FP_GENERAL_DIR:path.join(dir,'General'),AYPI_LOG_DIR:dir});
 app.setPath('userData',path.join(dir,'profile'));app.commandLine.appendSwitch('disable-gpu');
+fs.mkdirSync(app.getPath('userData'),{recursive:true});fs.writeFileSync(path.join(app.getPath('userData'),'workstations.json'),JSON.stringify({version:1,activeId:'dev-fixture',profiles:[{id:'dev-fixture',name:'Dev',rules:{}}]}));
 app.on('browser-window-created',(_e,w)=>{
  require('../dist-ts/modules/dialog-focus-recovery').installWindowDialogFocusRecovery(w);
  require('../dist-ts/modules/table-column-resize').installWindowTableColumnResize(w);

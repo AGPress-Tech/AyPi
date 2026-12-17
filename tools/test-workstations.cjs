@@ -29,3 +29,16 @@ assert.throws(() => validateStationConfig({ ...config, profiles: [...config.prof
 assert.throws(() => validateStationConfig({ ...config, profiles: [{ ...config.profiles[0], rules: { 'article-orders': 'wrong' } }] }));
 assert.throws(() => validateStationConfig({ ...config, profiles: [{ ...config.profiles[0], rules: { unknown: 'hidden' } }] }));
 console.log(`Postazioni: ${stationCatalog.length} sezioni e moduli, ereditarietà e validazione OK.`);
+
+const { resolveStationProfileId } = require('../dist-ts/modules/workstations-model');
+const defaults = { version: 1, activeId: '', profiles: [
+    { id: 'floor-id', name: 'Reparto', rules: { 'article-orders': 'hidden' } },
+    { id: 'office-id', name: 'Ufficio', rules: {} },
+] };
+assert.equal(resolveStationProfileId(defaults), 'floor-id');
+assert.equal(stationAccess(defaults, 'article-orders'), 'hidden');
+assert.equal(resolveStationProfileId({ ...defaults, activeId: 'office-id' }), 'office-id');
+assert.equal(stationAccess({ ...defaults, activeId: 'office-id' }, 'article-orders'), 'accessible');
+assert.equal(resolveStationProfileId({ ...defaults, profiles: [{ id: 'custom-id', name: '  REPARTO  ', rules: {} }] }), 'custom-id');
+assert.equal(resolveStationProfileId(defaultStationConfig()), '', 'Do not invent missing shared profiles');
+console.log('OK: default Reparto con ID del catalogo, regole applicate e assegnazioni esplicite preservate.');

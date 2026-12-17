@@ -38,10 +38,10 @@ export function setupWorkstations(onChange: () => void) {
     dialog.className = "workstation-dialog";
     dialog.innerHTML = `<header><div><div class="eyebrow">AYPI · CONFIGURAZIONE</div><h2 id="stationTitle">Postazione</h2></div><button type="button" data-close aria-label="Chiudi">×</button></header>
       <p data-intro></p><div class="station-toolbar" data-admin><label>Profilo da modificare<select data-profile></select></label><button type="button" data-new>Nuova</button><button type="button" data-copy>Duplica</button><button type="button" data-delete>Elimina</button><button type="button" data-import>Importa</button><button type="button" data-export>Esporta</button></div>
-      <div class="station-fields"><label data-admin>Nome postazione<input data-name maxlength="80" autocomplete="off"></label><label data-operator>La mia postazione<select data-active></select></label><label>Cerca sezione o modulo<input type="search" data-search placeholder="Cerca…"></label></div>
+      <div class="station-fields"><label data-admin>Nome postazione<input data-name maxlength="80" autocomplete="off"></label><label data-admin>La mia postazione<select data-active></select></label><label>Cerca sezione o modulo<input type="search" data-search placeholder="Cerca…"></label></div>
       <p class="station-help">Le regole di una sezione valgono anche per i suoi moduli. Accessibile permette l’uso; Non accessibile mostra il pulsante disabilitato; Nascosto lo rimuove dall’interfaccia.</p>
       <div class="station-rules"><table><thead><tr><th>Sezione / Modulo</th><th>Impostazione</th><th>Stato effettivo</th></tr></thead><tbody></tbody></table></div>
-      <footer><span role="status" data-status></span><button type="button" data-refresh>Ricarica</button><button type="button" data-close>Chiudi</button><button type="button" data-save data-admin>Salva profili</button><button type="button" data-select data-operator>Usa su questo PC</button></footer>`;
+      <footer><span role="status" data-status></span><button type="button" data-refresh>Ricarica</button><button type="button" data-close>Chiudi</button><button type="button" data-save data-admin>Salva profili</button><button type="button" data-select data-admin>Usa su questo PC</button></footer>`;
     dialog.setAttribute("aria-labelledby", "stationTitle");
     document.body.append(dialog);
     const el = <T extends HTMLElement = HTMLElement>(selector: string) =>
@@ -101,19 +101,16 @@ export function setupWorkstations(onChange: () => void) {
         dialog
             .querySelectorAll<HTMLElement>("[data-admin]")
             .forEach((element) => (element.hidden = !admin));
-        dialog
-            .querySelectorAll<HTMLElement>("[data-operator]")
-            .forEach((element) => (element.hidden = admin));
         el("#stationTitle").textContent = admin
             ? "Gestione postazioni"
             : "Postazione";
         el("[data-intro]").textContent = admin
-            ? "Prepara le viste condivise con gli altri PC. Ogni operatore sceglie autonomamente la propria postazione dal menu Postazione."
+            ? "Prepara le viste condivise con gli altri PC e scegli la postazione da usare su questo PC. Solo gli amministratori possono modificarla."
             : "Scegli la tua postazione per usare la vista preparata dall’amministratore. La scelta vale solo su questo PC. Chiudi i moduli aperti prima di cambiarla.";
         el<HTMLSelectElement>("[data-profile]").innerHTML = optionList();
         el<HTMLSelectElement>("[data-profile]").value = selected;
         el<HTMLSelectElement>("[data-active]").innerHTML =
-            '<option value="">Nessuna postazione · Tutti i moduli ON</option>' +
+            '<option value="">Predefinita · Reparto</option>' +
             optionList();
         el<HTMLSelectElement>("[data-active]").value = admin
             ? saved.activeId
@@ -164,7 +161,7 @@ export function setupWorkstations(onChange: () => void) {
         }
     }
     function open() {
-        if (!saved) return;
+        if (!admin || !saved) return;
         resetDraft();
         el<HTMLInputElement>("[data-search]").value = "";
         render();
@@ -196,14 +193,10 @@ export function setupWorkstations(onChange: () => void) {
         render();
     });
     el("[data-active]").addEventListener("change", () => {
-        if (admin) return;
-        selected = el<HTMLSelectElement>("[data-active]").value;
-        dirty = selected !== saved.activeId;
-        renderRows();
         status(
-            selected
-                ? "Anteprima della vista. Premi Usa su questo PC per confermare."
-                : "Senza postazione tutti i moduli sono ON. Premi Usa su questo PC per confermare.",
+            el<HTMLSelectElement>("[data-active]").value
+                ? "Premi Usa su questo PC per confermare la postazione."
+                : "Premi Usa su questo PC per usare la postazione predefinita Reparto.",
         );
     });
     el("[data-refresh]").addEventListener("click", () => void reload());
@@ -294,20 +287,21 @@ export function setupWorkstations(onChange: () => void) {
         }
     });
     el("[data-select]").addEventListener("click", async () => {
+        if (!admin || (dirty && !window.confirm("Cambiare postazione e scartare le modifiche ai profili non salvate?"))) return;
         const button = el<HTMLButtonElement>("[data-select]");
         button.disabled = true;
         try {
             const result = await ipc.invoke("workstations-select", {
-                id: selected,
+                id: el<HTMLSelectElement>("[data-active]").value,
             });
             if (!result.ok) throw Error(result.error);
             accept(result);
             resetDraft();
             render();
             status(
-                selected
+                saved.activeId
                     ? "Postazione scelta e applicata solo su questo PC."
-                    : "Nessuna postazione scelta: tutti i moduli sono ON.",
+                    : "Postazione predefinita Reparto richiesta.",
             );
         } catch (error) {
             status((error as Error).message);
@@ -339,6 +333,11 @@ export function setupWorkstations(onChange: () => void) {
     });
     function updateAdmin(enabled: boolean) {
         admin = enabled;
+        document.getElementById("menuWorkstation")!.hidden = !admin;
+        if (!admin && dialog.open) {
+            dialog.close();
+            dirty = false;
+        }
         document.getElementById("stationMenuLabel")!.textContent = admin
             ? "Gestione"
             : "Postazione";
